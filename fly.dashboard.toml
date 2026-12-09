@@ -1,0 +1,21 @@
+# App name is set at launch via `fly launch --name verity-care-dashboard`
+# This file configures the deployed service.
+primary_region = "iad"
+
+[build]
+  dockerfile = "apps/dashboard/Dockerfile"
+
+[env]
+  # ONCHAIN_SERVICE_URL is set as a secret so it rotates cleanly if we rename.
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false
+  min_machines_running = 1
+  processes = ["app"]
+
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1

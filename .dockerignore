@@ -1,0 +1,19 @@
+# Shared .dockerignore — keep build context lean.
+.git
+.github
+.venv
+**/.venv
+**/__pycache__
+**/*.pyc
+**/node_modules
+**/.pytest_cache
+**/data/photos          # runtime-only cache
+**/data/care.sqlite3    # runtime-only
+**/data/*-log.jsonl     # purge artefacts — service will recreate
+**/.env                 # secrets must NEVER land in the image
+**/_rebalance.py        # one-shot local scripts
+**/_refill.py
+**/_dbcheck.py
+contexts                # team-only docs
+*.md
+scripts/*.sh

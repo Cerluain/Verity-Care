@@ -1,0 +1,22 @@
+# App name is set at launch via `fly launch --name verity-care-onchain`
+# This file configures the deployed service.
+primary_region = "iad"  # Virginia — closest to Base Sepolia RPC endpoints
+
+[build]
+  dockerfile = "apps/onchain/Dockerfile"
+
+[env]
+  # Public knobs. Secrets go via `fly secrets set`.
+  PINATA_GATEWAY = "https://gateway.pinata.cloud/ipfs/"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false      # keep warm — no cold start for demo
+  min_machines_running = 1
+  processes = ["app"]
+
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1
