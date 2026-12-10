@@ -56,4 +56,3 @@ neon-storage.env
 neon.env
 
 # Paste-ready fly secret dumps (rendered from root .env, never commit values)
-.fly-secrets/*.txt
