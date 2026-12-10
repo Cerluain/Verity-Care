@@ -9,13 +9,16 @@ Go-live = today: days before today have "no records before Verity Care go-live".
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 from datetime import date, timedelta
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DB_PATH = REPO_ROOT / "data" / "care" / "runtime" / "care.db"
+# Default = repo-relative path (works for local dev).
+# On fly.io, set CARE_DB_PATH=/mnt/data/care.db so writes land on the attached volume.
+DB_PATH = Path(os.getenv("CARE_DB_PATH", str(REPO_ROOT / "data" / "care" / "runtime" / "care.db")))
 FACILITY_ID = "mi-casa-life-care-az"
 FACILITY_NAME = "Mi Casa Nursing Center"
 
