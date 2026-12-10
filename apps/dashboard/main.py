@@ -24,7 +24,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-load_dotenv()
+# Single root .env is the source of truth (gitignored). Falls through to real env vars
+# (fly secrets, shell exports) if the file is absent, e.g. on production deploys.
+APP_DIR = Path(__file__).parent
+REPO_ROOT = APP_DIR.resolve().parents[1]
+load_dotenv(REPO_ROOT / ".env")
 
 ONCHAIN_SERVICE_URL = os.getenv("ONCHAIN_SERVICE_URL", "http://localhost:8001")
 SPEND_API_BASE = os.getenv("SPEND_API_BASE", "http://localhost:8003")

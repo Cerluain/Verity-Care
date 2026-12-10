@@ -30,7 +30,10 @@ from nacl.signing import SigningKey, VerifyKey
 
 import db  # Postgres index; no-ops when DATABASE_URL isn't set.
 
-load_dotenv()
+# Single root .env is the source of truth (gitignored). Falls through to real env vars
+# (fly secrets, shell exports) if the file is absent, e.g. on production deploys.
+_REPO_ROOT_FOR_ENV = Path(__file__).resolve().parent.parent.parent
+load_dotenv(_REPO_ROOT_FOR_ENV / ".env")
 
 CHAIN = os.getenv("CHAIN", "mock")
 MOCK = os.getenv("MOCK", "false").lower() == "true" or CHAIN == "mock"

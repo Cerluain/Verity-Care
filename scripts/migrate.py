@@ -31,7 +31,7 @@ except ImportError:
     sys.exit(1)
 
 REPO = Path(__file__).resolve().parent.parent
-load_dotenv(REPO / "apps" / "onchain" / ".env")
+load_dotenv(REPO / ".env")
 
 DB_URL = os.getenv("DATABASE_URL", "").strip()
 if not DB_URL:

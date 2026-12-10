@@ -1,0 +1,25 @@
+name: Deploy dashboard to fly.io
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/dashboard/**"
+      - "data/**"
+      - "fly.dashboard.toml"
+      - ".github/workflows/deploy-dashboard.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: fly deploy (dashboard)
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-dashboard
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: flyctl deploy --config fly.dashboard.toml --app verity-care-dashboard --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_DASHBOARD }}

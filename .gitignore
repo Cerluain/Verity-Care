@@ -49,3 +49,8 @@ data/care/runtime/
 
 # Onchain local JSONL log + rotated .bak files
 apps/onchain/data/
+
+# Neon / Postgres connection strings (secrets)
+neon-storage.env
+*.neon.env
+neon.env
