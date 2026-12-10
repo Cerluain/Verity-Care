@@ -43,33 +43,69 @@ SPEND_SAMPLES_DIR = REPO_ROOT / "apps" / "phantom-spend" / "samples"
 app = FastAPI(title="Verity Care — Investigator Dashboard")
 _http = httpx.Client(timeout=15.0)
 
+
+# ---------------------------------------------------------------------------
+# TTL micro-cache for hot proxy endpoints. The Alpine frontend fires these
+# dozens of times per second during normal interaction; without this, every
+# upstream round-trip serializes on the single shared-cpu-1x worker and the
+# whole app grinds to 8-10s per request. 3 second TTL is invisible to humans
+# but lets the backend absorb a client that's hammering it.
+# ---------------------------------------------------------------------------
+_ttl_cache: dict[str, tuple[float, int, bytes]] = {}
+_TTL_SECONDS = 3.0
+
+
+def _cached_proxy(key: str, url: str, params: dict | None = None, timeout: float = 15.0) -> JSONResponse:
+    """GET `url`, cache the response body + status for _TTL_SECONDS, serve from
+    cache on repeated hits inside the window. Cache is per-key (caller
+    includes any variant like facility_id in the key)."""
+    import time
+    now = time.monotonic()
+    hit = _ttl_cache.get(key)
+    if hit and now - hit[0] < _TTL_SECONDS:
+        return JSONResponse(json.loads(hit[2]), status_code=hit[1])
+    r = _http.get(url, params=params or {}, timeout=timeout)
+    body = r.content or b"null"
+    _ttl_cache[key] = (now, r.status_code, body)
+    # Keep the cache from growing unbounded if facility_id values churn.
+    if len(_ttl_cache) > 256:
+        oldest = sorted(_ttl_cache.items(), key=lambda kv: kv[1][0])[:64]
+        for k, _ in oldest: _ttl_cache.pop(k, None)
+    return JSONResponse(json.loads(body), status_code=r.status_code)
+
+
 # Guardian timeline + live staff photo check-in (Dev A) — see care.py
 from care import router as care_router  # noqa: E402
 app.include_router(care_router)
 
 
 # Extra pages on the same site (Dev A): pitch story, guardian view, staff check-in.
+_NO_CACHE_HEADERS = {
+    "Cache-Control": "no-store, must-revalidate, max-age=0",
+    "Pragma": "no-cache",
+    "Expires": "0",
+}
+
+
 @app.get("/pitch")
 def pitch_page():
-    return FileResponse(APP_DIR / "pitch.html")
+    return FileResponse(APP_DIR / "pitch.html", headers=_NO_CACHE_HEADERS)
 
 
 @app.get("/guardian")
 def guardian_page():
-    return FileResponse(APP_DIR / "guardian.html")
+    return FileResponse(APP_DIR / "guardian.html", headers=_NO_CACHE_HEADERS)
 
 
 @app.get("/staff")
 def staff_page():
-    return FileResponse(APP_DIR / "staff.html")
+    return FileResponse(APP_DIR / "staff.html", headers=_NO_CACHE_HEADERS)
 
 
 @app.get("/")
 def index():
     # Force no-cache so demo pushes land immediately without a hard refresh.
-    return FileResponse(APP_DIR / "index.html",
-                        headers={"Cache-Control": "no-store, must-revalidate",
-                                 "Pragma": "no-cache", "Expires": "0"})
+    return FileResponse(APP_DIR / "index.html", headers=_NO_CACHE_HEADERS)
 
 
 @app.get("/facilities")
@@ -184,29 +220,38 @@ async def facility_snapshot(req: Request):
 
 @app.get("/facility/inventory")
 def facility_inventory(facility_id: str | None = None, limit: int = 20):
+    key = f"inv:{facility_id}:{limit}"
     params = {"limit": limit}
     if facility_id: params["facility_id"] = facility_id
-    r = _http.get(f"{ONCHAIN_SERVICE_URL}/facility/inventory", params=params)
-    return JSONResponse(r.json(), status_code=r.status_code)
+    return _cached_proxy(key, f"{ONCHAIN_SERVICE_URL}/facility/inventory", params)
 
 
 @app.get("/facility/inventory/periods/{facility_id}")
 def facility_periods(facility_id: str):
-    r = _http.get(f"{ONCHAIN_SERVICE_URL}/facility/inventory/periods/{facility_id}")
-    return JSONResponse(r.json(), status_code=r.status_code)
+    return _cached_proxy(
+        f"periods:{facility_id}",
+        f"{ONCHAIN_SERVICE_URL}/facility/inventory/periods/{facility_id}",
+    )
 
 
 @app.get("/facility/inventory/fixture-preview/{facility_id}")
 def facility_fixture_preview(facility_id: str, period: str | None = None):
+    key = f"fixture:{facility_id}:{period}"
     params = {"period": period} if period else {}
-    r = _http.get(f"{ONCHAIN_SERVICE_URL}/facility/inventory/fixture-preview/{facility_id}", params=params)
-    return JSONResponse(r.json(), status_code=r.status_code)
+    return _cached_proxy(
+        key,
+        f"{ONCHAIN_SERVICE_URL}/facility/inventory/fixture-preview/{facility_id}",
+        params,
+    )
 
 
 @app.get("/investigator/drug-disparity/{facility_id}")
 def investigator_drug_disparity(facility_id: str):
-    r = _http.get(f"{ONCHAIN_SERVICE_URL}/investigator/drug-disparity/{facility_id}", timeout=15.0)
-    return JSONResponse(r.json(), status_code=r.status_code)
+    return _cached_proxy(
+        f"drug:{facility_id}",
+        f"{ONCHAIN_SERVICE_URL}/investigator/drug-disparity/{facility_id}",
+        timeout=15.0,
+    )
 
 
 @app.get("/facility")
