@@ -127,7 +127,6 @@
       <!-- SPENDING -->
       <template x-if="selected && activeTab === 'spending'">
         <div x-init="loadDrugDisparity(); loadSnapshotCards(); startSpendPoll()"
-             x-effect="selected; loadDrugDisparity(); loadSnapshotCards()"
              @click="loadDrugDisparity(); loadSnapshotCards()">
           <!-- Single unified view: drug-level disparity. The 3-signal fraud view
                used to live behind a toggle; it's now folded into the per-drug
@@ -311,7 +310,7 @@
 
       <!-- STAFFING (Leo / Dev B). Shows MOCK PBJ until phantom-shift is live. -->
       <template x-if="selected && activeTab === 'staffing'">
-        <div x-init="loadStaffing()" x-effect="selected; loadStaffing()">
+        <div x-init="loadStaffing()">
           <div class="mb-4 text-xs pill-yellow inline-block px-2 py-1 rounded">
             Mock staffing data — Leo's live SHIFT checks (licence collisions, suspended licences, impossible travel) plug in here.
           </div>
@@ -395,7 +394,7 @@
 
       <!-- GUARDIAN REPORTS: disputes + missed care from the guardian timeline -->
       <template x-if="selected && activeTab === 'guardian reports'">
-        <div x-init="loadGuardianReports()" x-effect="selected; loadGuardianReports()">
+        <div x-init="loadGuardianReports()">
           <div class="text-sm text-slate-600 mb-4">
             Families verify daily care on the guardian timeline. Anything they dispute, or that was scheduled but never photo-verified, lands here.
           </div>
@@ -884,6 +883,13 @@ function dashboard() {
       const vt = this.visibleTabs();
       if (!vt.includes(this.activeTab)) this.activeTab = vt[0];
       this.loadDeliveries(f.id);
+      // Refresh tab-scoped data explicitly on facility switch. Replaces the
+      // x-effect loops that were firing hundreds of times per second whenever
+      // any of these setters mutated reactive state.
+      this.loadDrugDisparity();
+      this.loadSnapshotCards();
+      this.loadStaffing();
+      this.loadGuardianReports();
       try {
         const j = await fetch('/spend/' + f.id).then(r => r.json());
         j.signals = (j.signals || []).map(c => ({ ...c, _committing: false, _verify: null }));
