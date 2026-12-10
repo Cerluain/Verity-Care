@@ -126,8 +126,7 @@
 
       <!-- SPENDING -->
       <template x-if="selected && activeTab === 'spending'">
-        <div x-init="loadDrugDisparity(); loadSnapshotCards(); startSpendPoll()"
-             @click="loadDrugDisparity(); loadSnapshotCards()">
+        <div x-init="loadDrugDisparity(); loadSnapshotCards(); startSpendPoll()">
           <!-- Single unified view: drug-level disparity. The 3-signal fraud view
                used to live behind a toggle; it's now folded into the per-drug
                tiles below (price gap, volume vs clinical demand, markup). -->
