@@ -54,7 +54,7 @@ _http = httpx.Client(timeout=15.0)
 import time as _time
 from collections import deque
 
-_MAX_RPS = 8
+_MAX_RPS = 3
 _rate_log: dict[str, deque] = {}
 
 
