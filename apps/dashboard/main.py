@@ -45,6 +45,43 @@ _http = httpx.Client(timeout=15.0)
 
 
 # ---------------------------------------------------------------------------
+# Hard rate-limit middleware. A single buggy frontend was firing ~25 requests
+# per second at /facility/inventory + /investigator/drug-disparity, pegging
+# the shared-cpu-1x worker and making every other request (including the
+# static HTML page load) take 5-10s. We refuse anything beyond _MAX_RPS per
+# client IP per second with 429, zero upstream work done.
+# ---------------------------------------------------------------------------
+import time as _time
+from collections import deque
+
+_MAX_RPS = 8
+_rate_log: dict[str, deque] = {}
+
+
+@app.middleware("http")
+async def _rate_limit(request, call_next):
+    # Only throttle the known-hot proxy paths. HTML page loads, /care/*,
+    # /facilities, /chain/health etc. stay untouched.
+    path = request.url.path
+    if (path.startswith("/investigator/") or path.startswith("/facility/inventory")) \
+            and request.method == "GET":
+        ip = request.client.host if request.client else "unknown"
+        now = _time.monotonic()
+        q = _rate_log.setdefault(ip, deque())
+        # drop entries older than 1s
+        while q and now - q[0] > 1.0:
+            q.popleft()
+        if len(q) >= _MAX_RPS:
+            return JSONResponse(
+                {"error": "rate_limited", "retry_after": 1},
+                status_code=429,
+                headers={"Retry-After": "1"},
+            )
+        q.append(now)
+    return await call_next(request)
+
+
+# ---------------------------------------------------------------------------
 # TTL micro-cache for hot proxy endpoints. The Alpine frontend fires these
 # dozens of times per second during normal interaction; without this, every
 # upstream round-trip serializes on the single shared-cpu-1x worker and the
