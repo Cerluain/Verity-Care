@@ -1,4 +1,4 @@
-# App name is set at launch via `fly launch --name verity-care-dashboard`
+# App name is set at launch via `fly launch --name verity-care-app`
 # This file configures the deployed service.
 primary_region = "iad"
 

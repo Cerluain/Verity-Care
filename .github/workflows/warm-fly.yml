@@ -18,14 +18,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Ping dashboard
+      - name: Ping app (dashboard)
         run: |
           for url in \
-            https://verity-care-dashboard.fly.dev/facilities \
-            https://verity-care-dashboard.fly.dev/chain/health \
-            https://verity-care-dashboard.fly.dev/care/residents; do
+            https://verity-care-app.fly.dev/facilities \
+            https://verity-care-app.fly.dev/chain/health \
+            https://verity-care-app.fly.dev/care/residents; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 "$url" || echo 000)
-            echo "dashboard $url -> $code"
+            echo "app $url -> $code"
           done
       - name: Ping onchain
         run: |
