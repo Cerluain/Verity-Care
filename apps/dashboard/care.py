@@ -29,11 +29,10 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 
 import care_db
-from care_db import _lock
+from care_db import _lock, PHOTOS_DIR as PHOTOS
 
 ONCHAIN_SERVICE_URL = os.getenv("ONCHAIN_SERVICE_URL", "http://localhost:8001")
 CARE_DEMO_TIME = os.getenv("CARE_DEMO_TIME", "")   # empty -> real local time (on-time demo); "HH:MM" to pin
-PHOTOS = care_db.DB_PATH.parent / "photos"
 SERVICE_TYPE = {"meal": "meal", "medication": "medication", "therapy": "pt_session",
                 "vitals": "visit", "activity": "visit"}
 ROLE_LABEL = {"RN": "Registered nurse", "LPN": "Licensed practical nurse", "CNA": "Nursing aide",
@@ -68,11 +67,11 @@ def _row(r) -> dict:
 
 
 def _resident(rid: str) -> dict:
-    r = _row(db().execute("SELECT * FROM residents WHERE id=?", (rid,)).fetchone())
+    r = _row(db().execute("SELECT * FROM care_residents WHERE id=?", (rid,)).fetchone())
     if not r:
         raise HTTPException(404, f"unknown resident {rid}")
     r["profile"] = json.loads(r.pop("profile_json"))
-    r["guardian"] = _row(db().execute("SELECT * FROM guardians WHERE resident_id=?", (rid,)).fetchone())
+    r["guardian"] = _row(db().execute("SELECT * FROM care_guardians WHERE resident_id=?", (rid,)).fetchone())
     return r
 
 
@@ -149,10 +148,10 @@ def _classify(scheduled_hhmm: str, now_hhmm: str, captured_hhmm: str | None,
 def _items(rid: str, day: str) -> list[dict]:
     plan = [dict(x) for x in db().execute("SELECT * FROM care_plan WHERE resident_id=? ORDER BY time", (rid,))]
     ins = {x["plan_item_id"]: dict(x) for x in db().execute(
-        "SELECT * FROM check_ins WHERE resident_id=? AND day=? ORDER BY captured_at", (rid, day))}
+        "SELECT * FROM care_check_ins WHERE resident_id=? AND day=? ORDER BY captured_at", (rid, day))}
     dsp = {x["plan_item_id"]: dict(x) for x in db().execute(
-        "SELECT * FROM disputes WHERE resident_id=? AND day=?", (rid, day))}
-    staff = {x["id"]: dict(x) for x in db().execute("SELECT * FROM staff")}
+        "SELECT * FROM care_disputes WHERE resident_id=? AND day=?", (rid, day))}
+    staff = {x["id"]: dict(x) for x in db().execute("SELECT * FROM care_staff")}
     now, today = _now_hhmm(), _today()
     out = []
     for p in plan:
@@ -175,7 +174,7 @@ def _items(rid: str, day: str) -> list[dict]:
 # ------------------------------------------------------------------ guardian side
 @router.get("/care/residents")
 def residents():
-    rows = [dict(x) for x in db().execute("SELECT id, name, age, room FROM residents ORDER BY name")]
+    rows = [dict(x) for x in db().execute("SELECT id, name, age, room FROM care_residents ORDER BY name")]
     return {"residents": rows, "facility": care_db.FACILITY_NAME}
 
 
@@ -183,7 +182,7 @@ def residents():
 def resident_profile(rid: str):
     r = _resident(rid)
     r["history"] = [dict(x) for x in db().execute(
-        "SELECT day, kind, title, detail FROM history WHERE resident_id=? ORDER BY day DESC", (rid,))]
+        "SELECT day, kind, title, detail FROM care_history WHERE resident_id=? ORDER BY day DESC", (rid,))]
     adm = date.fromisoformat(r["admitted"])
     r["days_in_care"] = (date.today() - adm).days
     return r
@@ -222,7 +221,7 @@ async def dispute(req: Request):
     day = b.get("day") or _today()
     now = _utc()
     since = (date.today() - timedelta(days=7)).isoformat()
-    prior = db().execute("SELECT COUNT(*) FROM disputes WHERE resident_id=? AND day>=? AND plan_item_id<>?",
+    prior = db().execute("SELECT COUNT(*) FROM care_disputes WHERE resident_id=? AND day>=? AND plan_item_id<>?",
                          (rid, since, pid)).fetchone()[0]
     route = [{"to": "facility", "label": "Sent to the facility (Director of Nursing)", "at": now, "done": True}]
     if item["category"] == "medication":
@@ -239,8 +238,8 @@ async def dispute(req: Request):
     status = route[-1]["to"] if route[-1]["done"] else "facility"
     did = "dsp-" + uuid.uuid4().hex[:8]
     with _lock:
-        db().execute("DELETE FROM disputes WHERE resident_id=? AND plan_item_id=? AND day=?", (rid, pid, day))
-        db().execute("INSERT INTO disputes VALUES (?,?,?,?,?,?,?,?)",
+        db().execute("DELETE FROM care_disputes WHERE resident_id=? AND plan_item_id=? AND day=?", (rid, pid, day))
+        db().execute("INSERT INTO care_disputes VALUES (?,?,?,?,?,?,?,?)",
                      (did, pid, rid, day, (b.get("reason") or "Family says this did not happen")[:500],
                       now, json.dumps(route), status))
         db().commit()
@@ -257,10 +256,10 @@ _session: dict = {"staff_id": None, "resident_id": None}
 def get_session():
     out = dict(_session)
     if out["staff_id"]:
-        s = _row(db().execute("SELECT id, name, role FROM staff WHERE id=?", (out["staff_id"],)).fetchone())
+        s = _row(db().execute("SELECT id, name, role FROM care_staff WHERE id=?", (out["staff_id"],)).fetchone())
         out["staff"] = s
         out["residents"] = [dict(x) for x in db().execute(
-            """SELECT r.id, r.name, r.room FROM residents r JOIN assignments a ON a.resident_id=r.id
+            """SELECT r.id, r.name, r.room FROM care_residents r JOIN care_assignments a ON a.resident_id=r.id
                WHERE a.staff_id=? ORDER BY r.name""", (out["staff_id"],))]
     return out
 
@@ -270,7 +269,7 @@ async def set_session(req: Request):
     b = await req.json()
     if "staff_id" in b:
         sid = (b["staff_id"] or "").upper() or None
-        if sid and not db().execute("SELECT 1 FROM staff WHERE id=?", (sid,)).fetchone():
+        if sid and not db().execute("SELECT 1 FROM care_staff WHERE id=?", (sid,)).fetchone():
             raise HTTPException(404, "Staff ID not found")
         if sid != _session["staff_id"]:
             _session["resident_id"] = None
@@ -283,13 +282,13 @@ async def set_session(req: Request):
 # ------------------------------------------------------------------ staff side
 @router.get("/care/staff/{sid}")
 def staff_login(sid: str):
-    s = _row(db().execute("SELECT * FROM staff WHERE id=?", (sid.strip().upper(),)).fetchone())
+    s = _row(db().execute("SELECT * FROM care_staff WHERE id=?", (sid.strip().upper(),)).fetchone())
     if not s:
         raise HTTPException(404, "Staff ID not found")
     s["role_label"] = ROLE_LABEL.get(s["role"], s["role"])
     res = []
-    for r in db().execute("""SELECT r.id, r.name, r.room, r.age FROM residents r
-                             JOIN assignments a ON a.resident_id=r.id WHERE a.staff_id=? ORDER BY r.room""", (s["id"],)):
+    for r in db().execute("""SELECT r.id, r.name, r.room, r.age FROM care_residents r
+                             JOIN care_assignments a ON a.resident_id=r.id WHERE a.staff_id=? ORDER BY r.room""", (s["id"],)):
         tasks = [i for i in _items(r["id"], _today()) if i["owner"] == s["id"]]
         res.append({**dict(r), "open": sum(t["status"] in ("due", "delayed", "not_verified", "upcoming") for t in tasks),
                     "due": sum(t["status"] in ("due", "delayed", "not_verified") for t in tasks), "total": len(tasks)})
@@ -299,7 +298,7 @@ def staff_login(sid: str):
 @router.get("/care/staff/{sid}/tasks/{rid}")
 def staff_tasks(sid: str, rid: str):
     s = staff_login(sid)["staff"]
-    if not db().execute("SELECT 1 FROM assignments WHERE staff_id=? AND resident_id=?", (s["id"], rid)).fetchone():
+    if not db().execute("SELECT 1 FROM care_assignments WHERE staff_id=? AND resident_id=?", (s["id"], rid)).fetchone():
         raise HTTPException(403, "Not your resident")
     r = _resident(rid)
     return {"resident": {k: r[k] for k in ("id", "name", "room", "age")},
@@ -311,11 +310,11 @@ def staff_tasks(sid: str, rid: str):
 async def capture(req: Request):
     b = await req.json()
     sid, rid, pid = (b.get("staff_id") or "").upper(), b.get("resident_id", ""), b.get("plan_item_id", "")
-    s = _row(db().execute("SELECT * FROM staff WHERE id=?", (sid,)).fetchone())
+    s = _row(db().execute("SELECT * FROM care_staff WHERE id=?", (sid,)).fetchone())
     item = _row(db().execute("SELECT * FROM care_plan WHERE id=? AND resident_id=?", (pid, rid)).fetchone())
     if not s or not item:
         raise HTTPException(400, "unknown staff, resident or task")
-    if not db().execute("SELECT 1 FROM assignments WHERE staff_id=? AND resident_id=?", (sid, rid)).fetchone():
+    if not db().execute("SELECT 1 FROM care_assignments WHERE staff_id=? AND resident_id=?", (sid, rid)).fetchone():
         raise HTTPException(403, "Not your resident")
     data_url = b.get("photo") or ""
     if "," not in data_url:
@@ -365,7 +364,7 @@ async def capture(req: Request):
                "photo_sha256", "claim_hash", "tx_hash", "explorer_url", "signer_role", "mocked", "image_cid",
                "metadata_cid", "image_url", "metadata_url", "pin_mode")}}
     with _lock:
-        db().execute(f"INSERT INTO check_ins ({','.join(row)}) VALUES ({','.join('?' * len(row))})", tuple(row.values()))
+        db().execute(f"INSERT INTO care_check_ins ({','.join(row)}) VALUES ({','.join('?' * len(row))})", tuple(row.values()))
         db().commit()
     return row
 
@@ -388,8 +387,8 @@ def reports(facility_id: str):
     """
     out = []
     # 1. disputes
-    for d in db().execute("""SELECT d.*, r.name AS resident, p.time, p.title, p.billed FROM disputes d
-                             JOIN residents r ON r.id=d.resident_id JOIN care_plan p ON p.id=d.plan_item_id
+    for d in db().execute("""SELECT d.*, r.name AS resident, p.time, p.title, p.billed FROM care_disputes d
+                             JOIN care_residents r ON r.id=d.resident_id JOIN care_plan p ON p.id=d.plan_item_id
                              WHERE r.facility_id=? ORDER BY d.created_at DESC""", (facility_id,)):
         d = dict(d)
         route = json.loads(d["route_json"])
@@ -401,7 +400,7 @@ def reports(facility_id: str):
     # 2. delayed / verified_late (today only — past days accumulate too much noise)
     today = _today()
     residents = [dict(x) for x in db().execute(
-        "SELECT id, name FROM residents WHERE facility_id=?", (facility_id,))]
+        "SELECT id, name FROM care_residents WHERE facility_id=?", (facility_id,))]
     for r in residents:
         for i in _items(r["id"], today):
             if i["status"] in ("delayed", "verified_late"):
@@ -494,7 +493,7 @@ def seed(at: str | None = None):
                     cap = datetime.now(local_tz).replace(hour=max(0, cap_min) // 60 % 24, minute=max(0, cap_min) % 60,
                                                          second=0, microsecond=0).isoformat()
                     cat = db().execute("SELECT category FROM care_plan WHERE id=?", (full,)).fetchone()[0]
-                    db().execute("""INSERT INTO check_ins (id, plan_item_id, resident_id, staff_id, day, captured_at,
+                    db().execute("""INSERT INTO care_check_ins (id, plan_item_id, resident_id, staff_id, day, captured_at,
                                     note, seeded, photo_url) VALUES (?,?,?,?,?,?,?,1,?)""",
                                  (f"seed-{rid}-{pid}", full, rid, staff_for[full], today, cap, note,
                                   f"/static/seed/{cat}.svg"))
