@@ -1,0 +1,33 @@
+name: Keep fly machines warm
+
+# Pings the two fly apps every 3 minutes so their machines never hit the
+# 5-minute idle auto-stop on the trial plan. External heartbeat; nothing on
+# the product side needs to poll.
+
+on:
+  schedule:
+    - cron: "*/3 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: warm-fly
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping dashboard
+        run: |
+          for url in \
+            https://verity-care-dashboard.fly.dev/facilities \
+            https://verity-care-dashboard.fly.dev/chain/health \
+            https://verity-care-dashboard.fly.dev/care/residents; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 "$url" || echo 000)
+            echo "dashboard $url -> $code"
+          done
+      - name: Ping onchain
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 https://verity-care-onchain.fly.dev/health || echo 000)
+          echo "onchain /health -> $code"
