@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6 L90 22 V50 C90 72 72 90 50 94 C28 90 10 72 10 50 V22 Z' fill='%230f172a'/%3E%3Cpath d='M32 38 L50 72 L68 38' stroke='%23f8fafc' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verity Care</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/static/theme.js?v=3"></script>
+  <script src="/static/nav.js?v=4" defer></script>
+  <script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <link rel="stylesheet" href="/static/verity.css?v=3" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+<main x-data="home()" x-init="init()">
+
+  <!-- Hero -->
+  <section class="px-6 pt-20 pb-16 text-center">
+    <div class="vc-eyebrow">Built for state Medicaid Fraud Control Units</div>
+    <h1 class="text-4xl md:text-5xl mt-4 max-w-3xl mx-auto leading-tight">Checking nursing-home spending and care against public records.</h1>
+    <p class="text-slate-600 mt-5 max-w-2xl mx-auto leading-relaxed">
+      Arizona first. Every nursing home's public facts come live from CMS: ratings, inspections, fines, owners, and what each
+      home reports paying to companies that share its ownership. A facility's own invoices are checked against what its residents
+      need and the national drug price (NADAC), and families confirm the care they were promised.
+    </p>
+    <div class="mt-8 flex items-center justify-center gap-3">
+      <a href="/facility" class="btn">Start the walkthrough</a>
+      <a href="/investigator" class="btn-ghost inline-flex items-center h-10 px-4 text-sm">Go to the Investigator</a>
+    </div>
+    <div class="mt-6 text-sm text-slate-500 flex items-center justify-center gap-2" x-show="az">
+      <span class="vc-badge text-[10px] px-1.5 uppercase" :class="az?.mode === 'live' ? 'text-green-600' : 'text-slate-600'" x-text="az?.mode === 'live' ? 'Live' : 'Cached'"></span>
+      <span class="mono text-xs" x-text="(az?.count || '') + ' Arizona nursing homes · CMS data release ' + (az?.processing_date || '')"></span>
+    </div>
+  </section>
+
+  <!-- Sources strip -->
+  <section class="border-y border-slate-200 bg-white px-6 py-6 text-center">
+    <div class="vc-eyebrow">Grounded in public federal data</div>
+    <div class="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-700">
+      <span>CMS Provider Data Catalog</span><span class="text-slate-300">•</span>
+      <span>CMS ownership filings</span><span class="text-slate-300">•</span>
+      <span>HCRIS cost reports (FY2024)</span><span class="text-slate-300">•</span>
+      <span>NADAC drug prices</span>
+    </div>
+  </section>
+
+  <!-- The flow -->
+  <section class="px-6 py-16 max-w-6xl mx-auto">
+    <div class="text-center">
+      <div class="vc-eyebrow">How it works</div>
+      <h2 class="text-3xl mt-3">One flow, four views.</h2>
+      <p class="text-slate-600 mt-3 max-w-2xl mx-auto">Evidence is produced on the left and reviewed on the right. Walk it in order, or jump to any step.</p>
+    </div>
+
+    <ol class="mt-10 grid grid-cols-1 md:grid-cols-4 gap-0 border border-slate-200 bg-white">
+      <template x-for="(s, i) in steps" :key="s.href">
+        <li class="relative border-slate-200 md:border-l md:first:border-l-0 border-t md:border-t-0 first:border-t-0">
+          <a :href="s.href" class="group block p-6 h-full hover:bg-slate-50">
+            <div class="flex items-center gap-3">
+              <span class="mono text-xs w-6 h-6 inline-flex items-center justify-center border border-slate-200 group-hover:bg-navy-600 group-hover:text-white group-hover:border-navy-600" x-text="i + 1"></span>
+              <span class="vc-eyebrow" x-text="s.who"></span>
+            </div>
+            <h3 class="text-lg mt-4" x-text="s.label"></h3>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed" x-text="s.what"></p>
+            <div class="mt-4 text-xs text-slate-500"><span class="vc-eyebrow">Produces</span> <span class="block mt-1 text-slate-700" x-text="s.out"></span></div>
+            <div class="mt-5 text-sm font-medium text-navy-600 group-hover:underline">Open <span x-text="s.label"></span> →</div>
+          </a>
+        </li>
+      </template>
+    </ol>
+  </section>
+
+  <!-- Real vs demo -->
+  <section class="border-t border-slate-200 bg-white px-6 py-12">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10">
+      <div>
+        <div class="vc-eyebrow">What is real and what is demo</div>
+        <h2 class="text-2xl mt-3">Every number traces to a source, or says it doesn't.</h2>
+      </div>
+      <div class="space-y-4 text-sm">
+        <div class="flex gap-3"><span class="tag-real shrink-0 self-start mt-0.5">Real</span>
+          <p class="text-slate-700">Facility facts, owners, fines, inspections and cost reports are public CMS data. Drug prices are NADAC records.</p></div>
+        <div class="flex gap-3"><span class="tag-demo shrink-0 self-start mt-0.5">Demo</span>
+          <p class="text-slate-700">Residents, family accounts, staff, care events and invoices at the demo facility (Havasu Nursing Center) are synthetic and labelled DEMO wherever they appear.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+function home() {
+  return {
+    az: null,
+    steps: [
+      { href: '/facility', label: 'Facility', who: 'Nursing home',
+        what: 'Uploads its monthly pharmacy invoice with a photo and signs it on-chain.',
+        out: 'A signed invoice record for the month' },
+      { href: '/staff', label: 'Staff', who: 'Care staff',
+        what: 'Pick the resident and the task, photograph the tray or medication cup. Keeps medication orders up to date.',
+        out: 'Photo-backed care check-ins' },
+      { href: '/guardian', label: 'Guardian', who: 'Families',
+        what: "See a resident's day of care task by task. Report anything that didn't happen with one tap.",
+        out: 'Confirmations and disputes' },
+      { href: '/investigator', label: 'Investigator', who: 'State investigators',
+        what: 'Every Arizona home in one table. Owners, related-party costs, medicines vs need and NADAC, family reports. Sign a referral packet.',
+        out: 'A signed referral packet' },
+    ],
+    async init() { try { const d = await fetch('/investigator/az').then(r => r.json()); this.az = { mode: d.mode, count: d.count, processing_date: d.processing_date }; } catch (_) {} },
+  };
+}
+</script>
+</body>
+</html>

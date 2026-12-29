@@ -56,3 +56,7 @@ neon-storage.env
 neon.env
 
 # Paste-ready fly secret dumps (rendered from root .env, never commit values)
+# Raw CMS HCRIS cost-report downloads (large; re-download from CMS)
+docs/SNF10*
+.DS_Store
+.claude/settings.local.json

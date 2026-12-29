@@ -6,10 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Verity Care — Guardian View</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/static/theme.js?v=3"></script>
   <script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
-  <script src="/static/nav.js" defer></script>
+  <script src="/static/nav.js?v=4" defer></script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
+    
     .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
     .cat-medication { --c: #7c3aed; --bg: #f5f3ff; }
     .cat-meal       { --c: #d97706; --bg: #fffbeb; }
@@ -21,25 +22,47 @@
     .flash { animation: flash 2.5s ease-out; }
     [x-cloak] { display: none !important; }
   </style>
+  <link rel="stylesheet" href="/static/verity.css?v=3" />
 </head>
-<body class="bg-gradient-to-br from-indigo-50 via-white to-rose-50 text-slate-900 min-h-screen">
-<div x-data="guardian()" x-init="init()" x-cloak class="pl-24 pr-6 lg:pr-10 py-6">
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+<div x-data="guardian()" x-init="init()" x-cloak class="px-6 lg:px-10 py-6">
 
   <template x-if="tl">
     <div>
       <!-- Top bar -->
-      <div class="flex flex-wrap items-center gap-3 mb-6">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg">👪</div>
+      <div class="flex flex-wrap items-end gap-4 pt-2 pb-6 mb-6 border-b border-slate-200">
         <div>
-          <div class="font-semibold leading-tight">Verity Care · Family</div>
-          <div class="text-xs text-slate-500">Signed in as <span x-text="tl.resident.guardian.name + ' (synthetic), ' + tl.resident.guardian.relation"></span></div>
+          <div class="vc-eyebrow">Step 3 · Family · signed in as <span x-text="tl.resident.guardian.name + ' (synthetic), ' + tl.resident.guardian.relation"></span></div>
+          <h1 class="text-3xl mt-2">Today's care, task by task</h1>
+          <p class="text-sm text-slate-600 mt-2 max-w-2xl">Each task is confirmed by a staff photo. If something didn't happen, report it with one tap; billed services go to the state.</p>
         </div>
         <div class="ml-auto flex items-center gap-2 text-xs">
-          <span class="text-slate-500">Patient</span>
+          <span class="text-slate-500">Facility</span>
+          <select x-model="facilityId" @change="pickFacility()" class="border border-slate-300 rounded-lg px-2 py-1 bg-white">
+            <template x-for="f in facilities" :key="f.id"><option :value="f.id" x-text="f.name" :selected="f.id === facilityId" :disabled="!f.family_accounts"></option></template>
+          </select>
+          <span class="text-slate-500 ml-2">Resident</span>
           <select x-model="residentId" @change="pickResident()" class="border border-slate-300 rounded-lg px-2 py-1 bg-white">
-            <template x-for="r in residents"><option :value="r.id" x-text="r.name" :selected="r.id === residentId"></option></template>
+            <template x-for="r in residents"><option :value="r.id" x-text="(r.display_id || r.name) + (r.number && r.number !== r.display_id ? ' · ' + r.number : '') + ' (demo)'" :selected="r.id === residentId"></option></template>
           </select>
         </div>
+      </div>
+
+      <!-- Real facility facts (CMS) + demo label -->
+      <div class="mb-5 bg-white/80 border border-slate-200 rounded-2xl px-4 py-3 text-xs flex flex-wrap items-center gap-x-5 gap-y-2">
+        <span class="bg-amber-100 text-amber-800 font-semibold rounded px-1.5 py-0.5">DEMO DATA</span>
+        <span class="text-slate-600">Residents, family accounts and care events are synthetic. The facility facts on the right are real.</span>
+        <template x-if="cms">
+          <span class="flex flex-wrap items-center gap-x-4 gap-y-1 ml-auto">
+            <span class="bg-green-100 text-green-800 font-semibold rounded px-1.5 py-0.5">REAL · CMS</span>
+            <span><b x-text="cms.overall_rating + '★'"></b> overall (inspections <span x-text="cms.health_inspection_rating + '★'"></span>)</span>
+            <span><b x-text="cms.citations"></b> citations across recent CMS inspections (all surveys and complaints listed)<span x-show="cms.last_inspection" x-text="', latest ' + fmtDate(cms.last_inspection)"></span></span>
+            <span><b x-text="cms.fines"></b> fines</span>
+            <span>Owner: <b x-text="cms.owner || cms.chain"></b></span>
+            <a :href="cms.care_compare_url" target="_blank" class="text-blue-600 underline">Medicare Care Compare ↗</a>
+            <a :href="cms.source_url" target="_blank" class="text-blue-600 underline" x-text="'CMS data, as of ' + fmtDate((cms.processing_date || '').slice(0,10))"></a>
+          </span>
+        </template>
       </div>
 
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
@@ -47,10 +70,10 @@
         <aside class="xl:col-span-3 space-y-4">
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
             <div class="flex items-center gap-3">
-              <div class="w-14 h-14 rounded-full bg-gradient-to-br from-indigo-400 to-rose-400 text-white flex items-center justify-center text-2xl font-semibold" x-text="tl.resident.name[0]"></div>
+              <div class="w-14 h-14 rounded-full bg-navy-600 text-white flex items-center justify-center text-2xl font-semibold" x-text="(tl.resident.display_id || 'H')[0]"></div>
               <div>
-                <div class="text-xl font-semibold" x-text="tl.resident.name"></div>
-                <div class="text-xs text-slate-500">synthetic resident · age <span x-text="tl.resident.age"></span></div>
+                <div class="text-xl font-semibold flex items-center gap-2"><span x-text="tl.resident.display_id"></span> <span class="text-[10px] font-semibold bg-amber-100 text-amber-800 rounded px-1.5 py-0.5">DEMO</span></div>
+                <div class="text-xs text-slate-500">made-up demo resident · <span class="mono" x-text="tl.resident.number"></span> · age <span x-text="tl.resident.age"></span></div>
               </div>
             </div>
             <div class="mt-3 text-sm text-slate-600" x-text="tl.resident.facility_name + ' · Room ' + tl.resident.room"></div>
@@ -59,7 +82,7 @@
             </div>
             <button @click="showHistory = !showHistory; loadProfile()"
                     class="mt-4 w-full flex items-center justify-between bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-4 py-2.5 text-sm font-semibold">
-              <span x-text="tl.resident.name.split(' ')[0] + '\u2019s full history'"></span>
+              <span>Full history &amp; medications</span>
               <span x-text="showHistory ? '▲' : '▼'"></span>
             </button>
           </div>
@@ -73,7 +96,8 @@
               </div>
               <div>
                 <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Medications</div>
-                <template x-for="m in profile.profile.meds"><div class="flex justify-between py-0.5"><span x-text="m.name + ' ' + m.dose"></span><span class="text-slate-500" x-text="m.when"></span></div></template>
+                <template x-for="m in profile.profile.meds"><div class="flex justify-between gap-2 py-0.5"><span><span x-text="m.name"></span> <span class="text-slate-500" x-text="m.dose"></span></span><span class="text-slate-500 text-right" x-text="m.when"></span></div></template>
+                <div class="text-[11px] text-slate-400 mt-1">From the facility's medication orders (Staff page).</div>
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div><div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Allergies</div>
@@ -179,7 +203,7 @@
                           </template>
                           <div class="text-xs text-slate-600 space-y-1 min-w-0">
                             <div>Verified by <b x-text="i.event.staff ? i.event.staff.name + ' (' + i.event.staff.role + ')' : i.event.staff_id"></b> at <span x-text="fmtTime(i.event.captured_at)"></span></div>
-                            <template x-if="i.event.note"><div class="italic" x-text="'“' + i.event.note + '”'"></div></template>
+                            <template x-if="i.event?.note"><div class="italic" x-text="'“' + i.event?.note + '”'"></div></template>
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                               <template x-if="chainState(i.event) === 'confirmed'"><span class="bg-green-100 text-green-800 rounded px-1.5 py-0.5">✓ on-chain<span x-text="i.event._block ? ' · block ' + i.event._block : ''"></span></span></template>
                               <template x-if="chainState(i.event) === 'pending'"><span class="bg-amber-100 text-amber-800 rounded px-1.5 py-0.5 animate-pulse">⏳ anchoring…</span></template>
@@ -205,20 +229,27 @@
 
                       <template x-if="i.dispute">
                         <div class="mt-2 rounded-xl bg-red-50 border border-red-100 p-3 text-xs">
-                          <div class="text-red-800 font-medium">You reported: “<span x-text="i.dispute.reason"></span>”</div>
+                          <div class="text-red-800 font-medium">You reported: <span x-text="i.dispute?.reason"></span></div>
                           <ol class="mt-2 space-y-1">
-                            <template x-for="s in i.dispute.route">
+                            <template x-for="s in (i.dispute?.route || [])">
                               <li class="flex items-start gap-2">
                                 <span x-text="s.done ? '●' : '○'" :class="s.done ? 'text-red-600' : 'text-slate-400'"></span>
                                 <span :class="s.done ? 'text-slate-800' : 'text-slate-500'" x-text="s.label"></span>
                               </li>
                             </template>
                           </ol>
+                          <template x-if="i.dispute?.response">
+                            <div class="mt-2 rounded-lg bg-white border border-green-200 px-2 py-1.5 text-green-900">
+                              <b>Facility replied:</b> <span x-text="i.dispute?.response"></span>
+                              <div x-show="i.dispute?.response_note" class="text-slate-700" x-text="i.dispute?.response_note"></div>
+                            </div>
+                          </template>
+                          <template x-if="!i.dispute?.response"><div class="mt-2 text-slate-500">Waiting for the facility's reply.</div></template>
                         </div>
                       </template>
                     </div>
                     <template x-if="i.status !== 'disputed'">
-                      <button @click="dispute(i)" class="self-start text-xs border border-slate-300 rounded-lg px-2 py-1 hover:bg-red-50 hover:border-red-300 whitespace-nowrap">This didn't happen</button>
+                      <button @click="openDispute(i)" class="self-start text-xs border border-slate-300 rounded-lg px-2 py-1 hover:bg-red-50 hover:border-red-300 whitespace-nowrap">This didn't happen</button>
                     </template>
                   </li>
                 </template>
@@ -239,13 +270,25 @@
               </div>
             </template>
           </div>
-          <template x-if="staff">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-              <div class="font-semibold">Staffing at this home</div>
-              <div class="text-3xl font-bold mt-2" :class="staff.hprd.total < 3.48 ? 'text-amber-600' : 'text-green-600'" x-text="staff.hprd.total"></div>
-              <div class="text-xs text-slate-500">nurse hours per resident per day · CMS target 3.48 · mock PBJ</div>
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="flex items-baseline justify-between mb-2">
+              <div class="font-semibold">Your reports</div>
+              <span class="text-xs text-slate-500" x-text="myReports.length ? myReports.length + ' total' : ''"></span>
             </div>
-          </template>
+            <div x-show="!myReports.length" class="text-xs text-slate-500">Nothing reported. Use “This didn't happen” on any task.</div>
+            <template x-for="d in myReports" :key="d.id">
+              <button @click="pickDay(d.day)" class="w-full text-left border-t border-slate-100 first:border-0 py-2 text-xs hover:bg-slate-50 rounded">
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-sm text-slate-800" x-text="d.title"></span>
+                  <span class="ml-auto rounded-full px-2 py-0.5 font-medium"
+                        :class="d.response ? 'bg-green-100 text-green-800' : (d.status === 'investigator' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800')"
+                        x-text="d.response ? 'facility replied' : (d.status === 'investigator' ? 'with investigator' : (d.status === 'ombudsman' ? 'with ombudsman' : 'with facility'))"></span>
+                </div>
+                <div class="text-slate-500" x-text="dayName(d.day) + ' · ' + d.time + ' · “' + d.reason + '”'"></div>
+                <div x-show="d.response" class="text-green-800 mt-0.5" x-text="'Reply: ' + d.response"></div>
+              </button>
+            </template>
+          </div>
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 text-xs text-slate-600 space-y-2">
             <div class="font-semibold text-sm text-slate-800">Where a report goes</div>
             <div><b>1. The facility</b>: the Director of Nursing must respond.</div>
@@ -258,47 +301,86 @@
     </div>
   </template>
   <template x-if="!tl"><div class="text-slate-400">Loading…</div></template>
+
+  <!-- Dispute: fixed reasons only (no free text) -->
+  <div x-show="disputeItem" class="fixed inset-0 bg-slate-900/40 flex items-center justify-center z-50" @keydown.escape.window="disputeItem=null">
+    <div class="bg-white rounded-2xl shadow-xl p-6 w-[26rem]" @click.outside="disputeItem=null">
+      <div class="font-semibold text-lg">What's wrong with this record?</div>
+      <div class="text-sm text-slate-600 mt-1"><span x-text="disputeItem?.title"></span> · <span x-text="to12(disputeItem?.time)"></span></div>
+      <div class="mt-4 space-y-2">
+        <template x-for="r in reasons" :key="r">
+          <label class="flex items-center gap-2 border rounded-xl px-3 py-2 text-sm cursor-pointer"
+                 :class="reason === r ? 'border-red-400 bg-red-50' : 'border-slate-200 hover:bg-slate-50'">
+            <input type="radio" name="reason" :value="r" x-model="reason"> <span x-text="r"></span>
+          </label>
+        </template>
+      </div>
+      <div class="text-xs text-slate-500 mt-3">This goes to the facility first. A fixed list keeps reports clear and keeps health details out of the record.</div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button @click="disputeItem=null" class="text-sm border border-slate-300 rounded-lg px-3 py-1.5">Cancel</button>
+        <button @click="sendDispute()" :disabled="!reason" class="text-sm bg-red-600 disabled:bg-red-300 text-white rounded-lg px-3 py-1.5 font-medium">Send report</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
+function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
 function guardian() {
   return {
-    residentId: new URLSearchParams(location.search).get('resident') || 'res-rosa',
+    // Your own pick wins: the address, else the last resident you chose here, else H-104.
+    residentId: new URLSearchParams(location.search).get('resident') || lsGet('vc-guardian-resident') || 'hav-h-104',
+    facilityId: new URLSearchParams(location.search).get('facility') || 'havasu-nursing-center-az',
+    facilities: [], cms: null, reasons: [], disputeItem: null, reason: '',
     residents: [], days: [], day: null, today: null, tl: null, profile: null, staff: null,
     showHistory: false, flashIds: [], _seen: null, _blocks: {},
-    demoStaff: [{ id: 'RN-1187', name: 'Priya S.' }, { id: 'LPN-0412', name: 'Marcus L.' }],
+    demoStaff: [{ id: 'LPN-0412', name: 'Marcus L.' }],
+    myReports: [],
     staffId: '', onlyMine: true, allResidents: [], _sessionKey: '',
     async init() {
-      const [rs, ds] = await Promise.all([fetch('/care/residents').then(r => r.json()), fetch('/care/days').then(r => r.json())]);
-      this.allResidents = rs.residents; this.residents = rs.residents;
+      const [fs, ds, rr] = await Promise.all([fetch('/care/facilities').then(r => r.json()), fetch('/care/days').then(r => r.json()),
+                                              fetch('/care/dispute-reasons').then(r => r.json())]);
+      this.facilities = fs.facilities; this.reasons = rr.reasons;
+      if (!this.facilities.some(f => f.id === this.facilityId && f.family_accounts)) this.facilityId = fs.default;
+      await this.loadResidents();
       this.days = ds.days; this.today = ds.today; this.day = ds.today;
       await this.syncSession();
+      this.resetView();
       await this.refresh();
-      try { this.staff = await fetch('/pbj/mi-casa-life-care-az').then(r => r.ok ? r.json() : null); } catch (_) {}
       setInterval(async () => { await this.syncSession(); await this.refresh(); }, 3000);
     },
-    // Follow whoever is signed in on the staff app (shared via the server, so phone -> laptop works).
+    // Follow the staff app (shared via the server, so phone -> laptop works), but only for NEW activity:
+    // the state that was already there when this page opened is taken as a baseline and does not
+    // override the resident you picked. When a nurse opens a resident after that, Guardian switches to them.
     async syncSession() {
       let s; try { s = await fetch('/care/session').then(r => r.json()); } catch (_) { return; }
       const key = (s.staff_id || '') + '|' + (s.resident_id || '');
       if (key === this._sessionKey) return;
+      const first = this._sessionKey === '';
       this._sessionKey = key;
       this.staffId = s.staff_id || '';
-      this.residents = s.staff_id ? (s.residents || []) : this.allResidents;
+      if (first) return;
       const ids = this.residents.map(r => r.id);
-      const next = (s.resident_id && ids.includes(s.resident_id)) ? s.resident_id
-                 : (ids.includes(this.residentId) ? this.residentId : ids[0]);
-      if (next && next !== this.residentId) { this.residentId = next; this.resetView(); }
+      if (s.resident_id && ids.includes(s.resident_id) && s.resident_id !== this.residentId) {
+        this.residentId = s.resident_id; this.resetView(); await this.refresh();
+      }
     },
-    resetView() { this.profile = null; this.showHistory = false; this._seen = null; this.tl = this.tl; history.replaceState(null, '', '?resident=' + this.residentId); },
+    async loadResidents() {
+      const rs = await fetch('/care/residents?facility_id=' + encodeURIComponent(this.facilityId)).then(r => r.json());
+      this.allResidents = rs.residents; this.residents = rs.residents; this.cms = rs.cms;
+      if (!this.residents.some(r => r.id === this.residentId)) this.residentId = this.residents[0]?.id;
+    },
+    async pickFacility() { await this.loadResidents(); this.resetView(); await this.refresh(); },
+    resetView() { this.profile = null; this.showHistory = false; this._seen = null; this.tl = this.tl;
+                  lsSet('vc-guardian-resident', this.residentId);
+                  history.replaceState(null, '', '?facility=' + this.facilityId + '&resident=' + this.residentId); },
     async pickStaff() {
       await fetch('/care/session', { method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({ staff_id: this.staffId || null }) });
       this._sessionKey = ''; await this.syncSession(); await this.refresh();
     },
-    async pickResident() {
-      await fetch('/care/session', { method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({ resident_id: this.residentId }) });
-      this.resetView(); this._sessionKey = ''; await this.syncSession(); await this.refresh();
-    },
+    // A family member's own choice: remembered on this device, not pushed to the staff app.
+    async pickResident() { this.resetView(); await this.refresh(); },
     cnt(st) { return this.visibleItems().filter(i => i.status === st).length; },
     staffName() { return (this.demoStaff.find(d => d.id === this.staffId) || {}).name || this.staffId; },
     visibleItems() {
@@ -318,6 +400,7 @@ function guardian() {
       for (const i of d.items) if (i.event && old[i.event.id]) { i.event._verify = old[i.event.id]._verify; }
       for (const i of d.items) if (i.event) i.event._block = this._blocks[i.event.tx_hash];
       this.tl = d;
+      try { this.myReports = (await fetch('/care/disputes?resident_id=' + this.residentId).then(r => r.json())).disputes; } catch (_) {}
       this.pollChain();
     },
     chainState(e) {
@@ -346,12 +429,18 @@ function guardian() {
                                        : { ok: false, msg: '✗ Mismatch: the record was changed' };
       } catch (err) { e._verify = { ok: false, msg: 'Could not fetch the IPFS record (' + err.message + ')' }; }
     },
-    async dispute(i) {
-      const reason = prompt('What happened? This goes to the facility first.', 'Mom says this never happened');
-      if (reason === null) return;
+    dayName(day) {
+      const loc = x => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const t = new Date(), y = new Date(); y.setDate(t.getDate() - 1);
+      if (day === loc(t)) return 'Today'; if (day === loc(y)) return 'Yesterday';
+      return new Date(day + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    },
+    openDispute(i) { this.disputeItem = i; this.reason = ''; },
+    async sendDispute() {
+      const i = this.disputeItem; if (!i || !this.reason) return;
       await fetch('/care/disputes', { method: 'POST', headers: {'content-type': 'application/json'},
-        body: JSON.stringify({ resident_id: this.residentId, plan_item_id: i.id, reason, day: this.day }) });
-      this.refresh();
+        body: JSON.stringify({ resident_id: this.residentId, plan_item_id: i.id, reason: this.reason, day: this.day }) });
+      this.disputeItem = null; this.refresh();
     },
     glance() {
       const cats = [['medication', 'Medications'], ['meal', 'Meals'], ['therapy', 'Therapy'], ['vitals', 'Vitals'], ['activity', 'Activities']];

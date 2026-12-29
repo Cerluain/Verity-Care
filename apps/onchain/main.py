@@ -124,10 +124,30 @@ if not MOCK:
 
 app = FastAPI(title="Verity Care — on-chain service")
 
+# ---- chain-write lock ----
+# Off by default: nothing new is written on-chain, no demo data is wiped, no wallet
+# top-ups are sent. Existing commits stay readable. Set CHAIN_WRITES_ENABLED=true to unlock.
+CHAIN_WRITES_ENABLED = os.getenv("CHAIN_WRITES_ENABLED", "false").lower() == "true"
+_LOCKED_POSTS = ("/commit", "/delivery", "/facility/inventory/commit",
+                 "/facility/inventory/snapshot", "/admin/reset-demo")
+_LOCK_MSG = "Chain writes are locked (CHAIN_WRITES_ENABLED=false). Existing records stay readable."
+if not CHAIN_WRITES_ENABLED:
+    print("[onchain] chain writes LOCKED. Set CHAIN_WRITES_ENABLED=true to unlock.")
+
+
+@app.middleware("http")
+async def _chain_write_lock(request, call_next):
+    if (not CHAIN_WRITES_ENABLED and request.method != "GET"
+            and request.url.path.rstrip("/") in _LOCKED_POSTS):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail": _LOCK_MSG, "locked": True}, status_code=423)
+    return await call_next(request)
+
 
 class CommitRequest(BaseModel):
     claim_type: int = Field(..., ge=1, le=6)
     claim_hash: str = Field(..., description="0x-prefixed 32-byte hex")
+    facility_id: Optional[str] = None   # stored with the commit so history can be filtered per facility
 
 
 class CommitResponse(BaseModel):
@@ -174,7 +194,7 @@ def _mock_tx_hash(claim_type: int, claim_hash: str) -> str:
 @app.get("/health")
 def health():
     return {
-        "ok": True, "chain": CHAIN, "mock": MOCK,
+        "ok": True, "chain": CHAIN, "mock": MOCK, "writes_enabled": CHAIN_WRITES_ENABLED,
         "contract": VERITY_COMMIT_ADDRESS or None,
         "signers": {role: acct.address for role, acct in _accounts.items()} if _accounts else None,
         "pubkey_b64": _PUBKEY_B64,
@@ -188,6 +208,8 @@ def verify_key():
 
 @app.post("/commit", response_model=CommitResponse)
 def commit(req: CommitRequest):
+    if not CHAIN_WRITES_ENABLED:  # also covers internal callers
+        raise HTTPException(423, _LOCK_MSG)
     if req.claim_type not in CLAIM_TYPES:
         raise HTTPException(400, "unknown claim_type")
     if not req.claim_hash.startswith("0x") or len(req.claim_hash) != 66:
@@ -202,7 +224,7 @@ def commit(req: CommitRequest):
         entry = {"tx_hash": tx_hash, "claim_type": req.claim_type, "claim_type_label": label,
                  "signer_role": role, "signer_address": None,
                  "claim_hash": req.claim_hash, "block_number": None, "explorer_url": None,
-                 "committed_at": now, "mocked": True}
+                 "facility_id": req.facility_id, "committed_at": now, "mocked": True}
         _append_log(entry)
         return CommitResponse(**entry)
 
@@ -225,7 +247,7 @@ def commit(req: CommitRequest):
             entry = {"tx_hash": tx_hash, "claim_type": req.claim_type, "claim_type_label": label,
                      "signer_role": role, "signer_address": account.address,
                      "claim_hash": req.claim_hash, "block_number": None, "explorer_url": explorer,
-                     "committed_at": now, "mocked": False}
+                     "facility_id": req.facility_id, "committed_at": now, "mocked": False}
             _append_log(entry)
             return CommitResponse(**entry)
         except Exception as e:
@@ -234,7 +256,7 @@ def commit(req: CommitRequest):
             entry = {"tx_hash": tx_hash, "claim_type": req.claim_type, "claim_type_label": label,
                      "signer_role": role, "signer_address": None,
                      "claim_hash": req.claim_hash, "block_number": None, "explorer_url": None,
-                     "committed_at": now, "mocked": True, "error": str(e)}
+                     "facility_id": req.facility_id, "committed_at": now, "mocked": True, "error": str(e)}
             _append_log(entry)
             return CommitResponse(**{k: v for k, v in entry.items() if k != "error"})
 
@@ -266,11 +288,16 @@ def list_commits(facility_id: Optional[str] = None, claim_type: Optional[int] = 
                 if claim_type is not None and row.get("claim_type") != claim_type:
                     continue
                 rows.append(row)
+    # facility_id may live in the JSONB `extra` column for DB rows.
+    for r in rows:
+        if not r.get("facility_id") and isinstance(r.get("extra"), dict) and r["extra"].get("facility_id"):
+            r["facility_id"] = r["extra"]["facility_id"]
     # Merge in any on-disk dummy history for this facility+claim_type.
     if facility_id and claim_type == 3:
+        rows = [r for r in rows if r.get("facility_id") == facility_id]   # case files: exact facility only
         rows.extend(_load_casefile_history(facility_id))
-    if facility_id:
-        rows = [r for r in rows if r.get("facility_id") in (None, facility_id) or r.get("facility_id") == facility_id]
+    elif facility_id:
+        rows = [r for r in rows if r.get("facility_id") in (None, facility_id)]
     rows.sort(key=lambda r: r.get("committed_at") or "", reverse=True)
     rows = rows[:limit]
 
@@ -874,7 +901,7 @@ def _startup():
         print(f"[onchain] db.init failed; continuing in JSONL-only mode. reason: {e}")
     # Auto-rebalance signer wallets on boot so a half-funded dev-env recovers
     # without manual intervention. Safe-no-op when all wallets are above threshold.
-    if not MOCK:
+    if not MOCK and CHAIN_WRITES_ENABLED:  # rebalancing sends real transactions
         try:
             from rebalance import rebalance
             result = rebalance(quiet=True)
@@ -955,6 +982,21 @@ class InventoryCommitRequest(BaseModel):
     image_sha256: str
     image_mime: str = "image/jpeg"
     source: str = "ui"  # 'ui' for operator uploads, 'seed' for script-anchored baseline
+
+
+@app.post("/pin/file")
+async def pin_file(file: UploadFile = File(...)):
+    """Pin one file (e.g. an invoice photo from the Facility dashboard) to IPFS. No parsing,
+    no chain write. Returns cid + sha256 + pin_mode ('pinata' or 'mock' without a Pinata key)."""
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(400, "file is required")
+    if len(raw) > 10_000_000:
+        raise HTTPException(413, "file too large (10 MB max)")
+    mime = file.content_type or "application/octet-stream"
+    cid = _pinata_upload_file(file.filename or "upload", raw, mime)
+    return {"cid": cid, "sha256": hashlib.sha256(raw).hexdigest(), "mime": mime,
+            "url": f"{PINATA_GATEWAY}{cid}", "pin_mode": "pinata" if PINATA_JWT else "mock"}
 
 
 @app.post("/facility/inventory/parse")

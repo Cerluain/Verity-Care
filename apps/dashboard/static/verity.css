@@ -1,0 +1,91 @@
+/* Verity Care design system — from the Stitch project's DESIGN.md.
+   Light mode only. Hairline borders, 4px corners, no shadows or gradients.
+   Navy #0B2545 = primary. Green #16A34A = verified only. Red #DC2626 = flags only.
+   IBM Plex Sans = headings, Inter = body, JetBrains Mono = IDs, money, hashes, times. */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --vc-canvas: #FAFAF9; --vc-surface: #FFFFFF; --vc-line: #E5E5E4;
+  --vc-navy: #0B2545; --vc-navy-hover: #081C36;
+  --vc-green: #16A34A; --vc-red: #DC2626; --vc-amber: #B45309;
+  --vc-text: #0F172A; --vc-text-2: #475569; --vc-text-3: #94A3B8;
+}
+
+body { font-family: Inter, system-ui, -apple-system, sans-serif !important; background: var(--vc-canvas); color: var(--vc-text); }
+h1, h2, h3, .font-display { font-family: "IBM Plex Sans", Inter, system-ui, sans-serif; font-weight: 600; letter-spacing: -0.02em; }
+h1 { letter-spacing: -0.03em; }
+.mono, code, kbd, .font-mono { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace !important; font-variant-numeric: tabular-nums; }
+table td, table th { font-variant-numeric: tabular-nums; }
+::selection { background: #C3D1E4; }
+:focus-visible { outline: 1px solid var(--vc-navy); outline-offset: 1px; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--vc-navy) !important; box-shadow: none !important; }
+
+/* Eyebrow label used above headings, as in the Stitch screens. */
+.vc-eyebrow { font: 500 11px/16px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--vc-text-2); }
+
+/* ---- Status badges: outlined, 4px, uppercase (Stitch "STAFFING / CLEAR / REVIEW") ---- */
+.vc-badge, .pill-red, .pill-yellow, .pill-green, .lvl-high, .lvl-notable, .lvl-ok,
+.rev-Elevated, .rev-Medium, .rev-Low, .tag-real, .tag-demo, .tag-calc, .demo {
+  background: #fff !important; border: 1px solid currentColor !important; border-radius: 4px !important;
+  font-weight: 500; letter-spacing: .04em;
+}
+.pill-red, .lvl-high, .rev-Elevated { color: var(--vc-red) !important; }
+.pill-yellow, .lvl-notable, .rev-Medium { color: var(--vc-amber) !important; }
+.pill-green, .rev-Low { color: var(--vc-green) !important; }
+.lvl-ok { color: var(--vc-text-2) !important; border-color: var(--vc-line) !important; }
+.tag-real { color: var(--vc-navy) !important; }
+.tag-calc { color: var(--vc-text-2) !important; }
+.tag-demo, .demo { color: var(--vc-amber) !important; }
+.tag-real, .tag-demo, .tag-calc, .demo { font-size: 10px !important; padding: 0 5px !important; text-transform: uppercase; line-height: 16px; }
+.dot-red { background: var(--vc-red) !important; } .dot-green { background: var(--vc-green) !important; } .dot-yellow { background: var(--vc-amber) !important; }
+
+/* Left-edge severity bars stay, but thinner and on-palette. */
+.bar-Elevated { border-left: 3px solid var(--vc-red) !important; }
+.bar-Medium   { border-left: 3px solid var(--vc-amber) !important; }
+.bar-Low      { border-left: 3px solid var(--vc-green) !important; }
+
+/* ---- Components shared by Staff / Guardian pages ---- */
+.card { background: #fff !important; border: 1px solid var(--vc-line) !important; border-radius: 4px !important; box-shadow: none !important; }
+.btn { background: var(--vc-navy) !important; color: #fff !important; border-radius: 4px !important; min-height: 40px; padding: 0 16px !important;
+       font: 500 14px Inter, sans-serif !important; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn:hover { background: var(--vc-navy-hover) !important; } .btn:disabled { background: #94A3B8 !important; }
+.btn-ghost { background: #fff !important; border: 1px solid var(--vc-line) !important; border-radius: 4px !important; color: var(--vc-text) !important; font-weight: 500; }
+.btn-ghost:hover { background: var(--vc-canvas) !important; }
+.inp { border: 1px solid var(--vc-line) !important; border-radius: 4px !important; min-height: 40px; padding: 0 12px !important; background: #fff; }
+textarea.inp { padding: 8px 12px !important; }
+.inp:focus { border-color: var(--vc-navy) !important; box-shadow: none !important; }
+
+/* Care categories: keep a quiet colour cue on the left edge only. */
+.cat { background: #fff !important; border: 1px solid var(--vc-line); border-left: 3px solid var(--c) !important; }
+.cat-icon { background: #fff !important; border: 1px solid var(--vc-line); }
+
+/* Tooltip on the Investigator's info dots. */
+.info-dot { background: #fff !important; border: 1px solid var(--vc-line); color: var(--vc-text-2) !important; }
+.info-dot[data-tip]:hover::after { border-radius: 4px !important; box-shadow: 0 1px 2px rgba(0,0,0,.04) !important; background: var(--vc-text) !important; }
+
+/* Flash highlights: a hairline navy outline instead of a green glow. */
+@keyframes vc-flash { from { box-shadow: 0 0 0 1px var(--vc-navy); background: #F1F4F9; } to { box-shadow: 0 0 0 0 transparent; } }
+.flash { animation: vc-flash 1.6s ease-out !important; }
+
+/* Kill any leftover gradients. */
+[class*="bg-gradient-to-"] { background-image: none !important; }
+
+/* Dark fills become Ink Navy (text-slate-900 stays slate for body copy). */
+.bg-slate-900, .bg-slate-800 { background-color: var(--vc-navy) !important; }
+.border-slate-900 { border-color: var(--vc-navy) !important; }
+.hover\:bg-slate-700:hover, .hover\:bg-slate-800:hover { background-color: var(--vc-navy-hover) !important; }
+
+/* Table headers as in the Stitch tables: small uppercase Inter 500, secondary text. */
+thead th { font: 500 11px/16px Inter, sans-serif !important; letter-spacing: .06em; text-transform: uppercase; color: var(--vc-text-2); }
+
+/* Filled status pills (bg-X-100 + text-X-800) become outlined badges, as in the Stitch screens. */
+.bg-green-100.text-green-800, .bg-amber-100.text-amber-800, .bg-orange-100.text-orange-800,
+.bg-red-100.text-red-800, .bg-green-100.text-green-700, .bg-red-100.text-red-700 {
+  background: #fff !important; border: 1px solid currentColor; border-radius: 4px !important; font-weight: 500;
+}
+.bg-green-100.text-green-800, .bg-green-100.text-green-700 { color: var(--vc-green) !important; }
+.bg-red-100.text-red-800, .bg-red-100.text-red-700 { color: var(--vc-red) !important; }
+.bg-amber-100.text-amber-800, .bg-orange-100.text-orange-800 { color: var(--vc-amber) !important; }
+
+/* Tinted tiles go white; the coloured number and hairline carry the status (Stitch rating tiles). */
+.bg-green-50, .bg-amber-50, .bg-orange-50, .bg-red-50, .bg-rose-50, .bg-emerald-50, .bg-yellow-50 { background-color: #fff !important; }

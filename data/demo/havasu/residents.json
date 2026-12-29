@@ -1,0 +1,1329 @@
+{
+ "_meta": {
+  "synthetic": true,
+  "facility": {
+   "id": "havasu-nursing-center-az",
+   "ccn": "035100",
+   "name": "Havasu Nursing Center",
+   "city": "Lake Havasu City",
+   "state": "AZ"
+  },
+  "note": "All residents and orders are synthetic. Resident count matches CMS average (52.3/day)."
+ },
+ "residents": [
+  {
+   "id": "hav-h-101",
+   "display_id": "H-101",
+   "name": "Demo Resident H-101",
+   "age": 86,
+   "room": "14B",
+   "admitted": "2025-01-04",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-102",
+   "display_id": "H-102",
+   "name": "Demo Resident H-102",
+   "age": 82,
+   "room": "10A",
+   "admitted": "2025-01-03",
+   "story": false,
+   "therapy": [],
+   "orders": []
+  },
+  {
+   "id": "hav-h-103",
+   "display_id": "H-103",
+   "name": "Demo Resident H-103",
+   "age": 92,
+   "room": "10A",
+   "admitted": "2025-06-17",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-104",
+   "display_id": "H-104",
+   "name": "Demo Resident H-104",
+   "age": 82,
+   "room": "14B",
+   "admitted": "2025-03-14",
+   "story": true,
+   "therapy": [
+    "pt",
+    "ot"
+   ],
+   "orders": [
+    {
+     "medicine_id": "insulin_lispro",
+     "dose": 6,
+     "doses_per_day": 3,
+     "times": [
+      "07:45",
+      "12:15",
+      "17:15"
+     ]
+    },
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-105",
+   "display_id": "H-105",
+   "name": "Demo Resident H-105",
+   "age": 72,
+   "room": "29B",
+   "admitted": "2024-08-23",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-106",
+   "display_id": "H-106",
+   "name": "Demo Resident H-106",
+   "age": 77,
+   "room": "4A",
+   "admitted": "2026-06-05",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "eliquis",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-107",
+   "display_id": "H-107",
+   "name": "Demo Resident H-107",
+   "age": 95,
+   "room": "22B",
+   "admitted": "2025-03-21",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "levothyroxine",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "06:30"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-108",
+   "display_id": "H-108",
+   "name": "Demo Resident H-108",
+   "age": 73,
+   "room": "30B",
+   "admitted": "2022-02-02",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "levothyroxine",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "06:30"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-109",
+   "display_id": "H-109",
+   "name": "Demo Resident H-109",
+   "age": 86,
+   "room": "27A",
+   "admitted": "2023-06-06",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-110",
+   "display_id": "H-110",
+   "name": "Demo Resident H-110",
+   "age": 75,
+   "room": "16A",
+   "admitted": "2025-06-17",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-111",
+   "display_id": "H-111",
+   "name": "Demo Resident H-111",
+   "age": 85,
+   "room": "17B",
+   "admitted": "2023-05-19",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-112",
+   "display_id": "H-112",
+   "name": "Demo Resident H-112",
+   "age": 92,
+   "room": "26B",
+   "admitted": "2025-02-07",
+   "story": false,
+   "therapy": [],
+   "orders": []
+  },
+  {
+   "id": "hav-h-113",
+   "display_id": "H-113",
+   "name": "Demo Resident H-113",
+   "age": 69,
+   "room": "29A",
+   "admitted": "2023-05-18",
+   "story": false,
+   "therapy": [],
+   "orders": []
+  },
+  {
+   "id": "hav-h-114",
+   "display_id": "H-114",
+   "name": "Demo Resident H-114",
+   "age": 78,
+   "room": "7A",
+   "admitted": "2024-04-09",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "quetiapine",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-115",
+   "display_id": "H-115",
+   "name": "Demo Resident H-115",
+   "age": 75,
+   "room": "30B",
+   "admitted": "2026-04-14",
+   "story": false,
+   "therapy": [],
+   "orders": []
+  },
+  {
+   "id": "hav-h-116",
+   "display_id": "H-116",
+   "name": "Demo Resident H-116",
+   "age": 76,
+   "room": "23B",
+   "admitted": "2022-05-04",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-117",
+   "display_id": "H-117",
+   "name": "Demo Resident H-117",
+   "age": 79,
+   "room": "21A",
+   "admitted": "2026-09-21",
+   "story": true,
+   "therapy": [
+    "pt",
+    "ot"
+   ],
+   "orders": [
+    {
+     "medicine_id": "eliquis",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-118",
+   "display_id": "H-118",
+   "name": "Demo Resident H-118",
+   "age": 88,
+   "room": "28B",
+   "admitted": "2024-05-23",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "eliquis",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-119",
+   "display_id": "H-119",
+   "name": "Demo Resident H-119",
+   "age": 84,
+   "room": "5A",
+   "admitted": "2022-04-09",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "levothyroxine",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "06:30"
+     ]
+    },
+    {
+     "medicine_id": "insulin_lispro",
+     "dose": 6,
+     "doses_per_day": 3,
+     "times": [
+      "07:45",
+      "12:15",
+      "17:15"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-120",
+   "display_id": "H-120",
+   "name": "Demo Resident H-120",
+   "age": 82,
+   "room": "26B",
+   "admitted": "2024-03-04",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "quetiapine",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-121",
+   "display_id": "H-121",
+   "name": "Demo Resident H-121",
+   "age": 85,
+   "room": "25A",
+   "admitted": "2023-01-04",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "quetiapine",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-122",
+   "display_id": "H-122",
+   "name": "Demo Resident H-122",
+   "age": 81,
+   "room": "19A",
+   "admitted": "2025-03-20",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "insulin_lispro",
+     "dose": 12,
+     "doses_per_day": 3,
+     "times": [
+      "07:45",
+      "12:15",
+      "17:15"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-123",
+   "display_id": "H-123",
+   "name": "Demo Resident H-123",
+   "age": 85,
+   "room": "14A",
+   "admitted": "2022-09-27",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "eliquis",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "insulin_lispro",
+     "dose": 6,
+     "doses_per_day": 3,
+     "times": [
+      "07:45",
+      "12:15",
+      "17:15"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-124",
+   "display_id": "H-124",
+   "name": "Demo Resident H-124",
+   "age": 92,
+   "room": "14B",
+   "admitted": "2024-08-09",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "metformin",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "17:30"
+     ]
+    },
+    {
+     "medicine_id": "eliquis",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-125",
+   "display_id": "H-125",
+   "name": "Demo Resident H-125",
+   "age": 75,
+   "room": "2B",
+   "admitted": "2025-06-16",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-126",
+   "display_id": "H-126",
+   "name": "Demo Resident H-126",
+   "age": 84,
+   "room": "10A",
+   "admitted": "2024-03-22",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-127",
+   "display_id": "H-127",
+   "name": "Demo Resident H-127",
+   "age": 82,
+   "room": "1B",
+   "admitted": "2024-01-20",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-128",
+   "display_id": "H-128",
+   "name": "Demo Resident H-128",
+   "age": 93,
+   "room": "15A",
+   "admitted": "2024-03-24",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-129",
+   "display_id": "H-129",
+   "name": "Demo Resident H-129",
+   "age": 82,
+   "room": "22A",
+   "admitted": "2022-04-26",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "metformin",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "17:30"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-130",
+   "display_id": "H-130",
+   "name": "Demo Resident H-130",
+   "age": 71,
+   "room": "14B",
+   "admitted": "2026-04-15",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "metformin",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "17:30"
+     ]
+    },
+    {
+     "medicine_id": "eliquis",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "insulin_lispro",
+     "dose": 8,
+     "doses_per_day": 3,
+     "times": [
+      "07:45",
+      "12:15",
+      "17:15"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-131",
+   "display_id": "H-131",
+   "name": "Demo Resident H-131",
+   "age": 85,
+   "room": "21B",
+   "admitted": "2022-02-15",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "insulin_lispro",
+     "dose": 8,
+     "doses_per_day": 3,
+     "times": [
+      "07:45",
+      "12:15",
+      "17:15"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-132",
+   "display_id": "H-132",
+   "name": "Demo Resident H-132",
+   "age": 80,
+   "room": "19B",
+   "admitted": "2026-06-13",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "eliquis",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-133",
+   "display_id": "H-133",
+   "name": "Demo Resident H-133",
+   "age": 87,
+   "room": "28A",
+   "admitted": "2022-07-26",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-134",
+   "display_id": "H-134",
+   "name": "Demo Resident H-134",
+   "age": 81,
+   "room": "15A",
+   "admitted": "2026-07-27",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-135",
+   "display_id": "H-135",
+   "name": "Demo Resident H-135",
+   "age": 74,
+   "room": "23B",
+   "admitted": "2025-05-07",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "insulin_lispro",
+     "dose": 10,
+     "doses_per_day": 3,
+     "times": [
+      "07:45",
+      "12:15",
+      "17:15"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-136",
+   "display_id": "H-136",
+   "name": "Demo Resident H-136",
+   "age": 79,
+   "room": "3B",
+   "admitted": "2024-03-06",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-137",
+   "display_id": "H-137",
+   "name": "Demo Resident H-137",
+   "age": 79,
+   "room": "16B",
+   "admitted": "2026-02-20",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "quetiapine",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-138",
+   "display_id": "H-138",
+   "name": "Demo Resident H-138",
+   "age": 90,
+   "room": "25B",
+   "admitted": "2026-04-09",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-139",
+   "display_id": "H-139",
+   "name": "Demo Resident H-139",
+   "age": 81,
+   "room": "14B",
+   "admitted": "2024-01-03",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "insulin_lispro",
+     "dose": 4,
+     "doses_per_day": 3,
+     "times": [
+      "07:45",
+      "12:15",
+      "17:15"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-140",
+   "display_id": "H-140",
+   "name": "Demo Resident H-140",
+   "age": 90,
+   "room": "13B",
+   "admitted": "2023-04-13",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "insulin_lispro",
+     "dose": 12,
+     "doses_per_day": 3,
+     "times": [
+      "07:45",
+      "12:15",
+      "17:15"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-141",
+   "display_id": "H-141",
+   "name": "Demo Resident H-141",
+   "age": 92,
+   "room": "8A",
+   "admitted": "2025-07-13",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "levothyroxine",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "06:30"
+     ]
+    },
+    {
+     "medicine_id": "metformin",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "17:30"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-142",
+   "display_id": "H-142",
+   "name": "Demo Resident H-142",
+   "age": 86,
+   "room": "4A",
+   "admitted": "2026-09-23",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "levothyroxine",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "06:30"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-143",
+   "display_id": "H-143",
+   "name": "Demo Resident H-143",
+   "age": 77,
+   "room": "15B",
+   "admitted": "2023-07-18",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-144",
+   "display_id": "H-144",
+   "name": "Demo Resident H-144",
+   "age": 84,
+   "room": "30A",
+   "admitted": "2025-06-10",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "metformin",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "17:30"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-145",
+   "display_id": "H-145",
+   "name": "Demo Resident H-145",
+   "age": 69,
+   "room": "3B",
+   "admitted": "2022-03-25",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-146",
+   "display_id": "H-146",
+   "name": "Demo Resident H-146",
+   "age": 74,
+   "room": "8A",
+   "admitted": "2026-04-11",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-147",
+   "display_id": "H-147",
+   "name": "Demo Resident H-147",
+   "age": 83,
+   "room": "13B",
+   "admitted": "2025-02-11",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "eliquis",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-148",
+   "display_id": "H-148",
+   "name": "Demo Resident H-148",
+   "age": 89,
+   "room": "28A",
+   "admitted": "2024-07-12",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "atorvastatin",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    },
+    {
+     "medicine_id": "lisinopril",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-149",
+   "display_id": "H-149",
+   "name": "Demo Resident H-149",
+   "age": 76,
+   "room": "28B",
+   "admitted": "2025-02-21",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "donepezil",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "08:00"
+     ]
+    },
+    {
+     "medicine_id": "metformin",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "17:30"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-150",
+   "display_id": "H-150",
+   "name": "Demo Resident H-150",
+   "age": 93,
+   "room": "27B",
+   "admitted": "2025-06-18",
+   "story": false,
+   "therapy": [],
+   "orders": [
+    {
+     "medicine_id": "metformin",
+     "dose": 1,
+     "doses_per_day": 2,
+     "times": [
+      "08:00",
+      "17:30"
+     ]
+    },
+    {
+     "medicine_id": "quetiapine",
+     "dose": 1,
+     "doses_per_day": 1,
+     "times": [
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hav-h-151",
+   "display_id": "H-151",
+   "name": "Demo Resident H-151",
+   "age": 82,
+   "room": "24B",
+   "admitted": "2026-03-24",
+   "story": false,
+   "therapy": [],
+   "orders": []
+  },
+  {
+   "id": "hav-h-152",
+   "display_id": "H-152",
+   "name": "Demo Resident H-152",
+   "age": 96,
+   "room": "5B",
+   "admitted": "2022-09-10",
+   "story": false,
+   "therapy": [],
+   "orders": []
+  }
+ ]
+}

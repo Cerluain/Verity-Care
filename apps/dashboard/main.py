@@ -2,9 +2,10 @@
 apps/dashboard/main.py — Verity Care Investigator Dashboard.
 
 Thin FastAPI server:
-- Serves `index.html` + static assets at `/`
+- Serves `home.html` at `/`, the Investigator (`index.html`) at `/investigator`
 - Serves `/data/facilities.json` from the repo root
-- Proxies `GET /spend/{id}`     → phantom-spend:8003
+- Arizona overview + ownership (arizona.py), medicine tiles (medicines.py),
+  facility dashboard API (facility_api.py), guardian/staff API (care.py)
 - Proxies `POST /chain/commit`  → onchain:8001/commit
 - Proxies `GET /chain/{tx}`     → onchain:8001/commit/{tx}
 - Proxies `GET /chain/verify`   → onchain:8001/verify
@@ -31,16 +32,29 @@ REPO_ROOT = APP_DIR.resolve().parents[1]
 load_dotenv(REPO_ROOT / ".env")
 
 ONCHAIN_SERVICE_URL = os.getenv("ONCHAIN_SERVICE_URL", "http://localhost:8001")
-SPEND_API_BASE = os.getenv("SPEND_API_BASE", "http://localhost:8003")
-SHIFT_API_BASE = os.getenv("SHIFT_API_BASE", "http://localhost:8002")
 
-APP_DIR = Path(__file__).parent
-REPO_ROOT = APP_DIR.resolve().parents[1]
 STATIC_DIR = APP_DIR / "static"
 FACILITIES_PATH = REPO_ROOT / "data" / "facilities.json"
-SPEND_SAMPLES_DIR = REPO_ROOT / "apps" / "phantom-spend" / "samples"
 
 app = FastAPI(title="Verity Care — Investigator Dashboard")
+
+
+@app.middleware("http")
+async def no_stale_pages(request: Request, call_next):
+    """Pages and static scripts must never come from the browser's cache: without this, Chrome reused an
+    old Guardian page when you clicked a link and only showed the new one after Reload."""
+    resp = await call_next(request)
+    ctype = resp.headers.get("content-type", "")
+    if request.method == "GET" and ("text/html" in ctype or request.url.path.startswith("/static/")):
+        resp.headers["Cache-Control"] = "no-store, must-revalidate"
+        resp.headers["Pragma"] = "no-cache"
+        resp.headers["Expires"] = "0"
+    if request.method == "GET" and "text/html" in ctype:
+        # no-store only stops NEW copies. Browsers that saved an old page earlier (e.g. /guardian?resident=...)
+        # keep serving it from cache without asking us. This tells the browser to drop this site's cached
+        # pages whenever any page loads. Only the HTTP cache: no cookies or localStorage are touched.
+        resp.headers["Clear-Site-Data"] = '"cache"'
+    return resp
 _http = httpx.Client(timeout=15.0)
 
 
@@ -49,13 +63,14 @@ _http = httpx.Client(timeout=15.0)
 # per second at /facility/inventory + /investigator/drug-disparity, pegging
 # the shared-cpu-1x worker and making every other request (including the
 # static HTML page load) take 5-10s. We refuse anything beyond _MAX_RPS per
-# client IP per second with 429, zero upstream work done.
+# client IP + path per second with 429, zero upstream work done. Counted per path so
+# one Investigator page load (homes, medicines, ownership) doesn't throttle itself.
 # ---------------------------------------------------------------------------
 import time as _time
 from collections import deque
 
 _MAX_RPS = 3
-_rate_log: dict[str, deque] = {}
+_rate_log: dict[tuple[str, str], deque] = {}
 
 
 @app.middleware("http")
@@ -67,7 +82,9 @@ async def _rate_limit(request, call_next):
             and request.method == "GET":
         ip = request.client.host if request.client else "unknown"
         now = _time.monotonic()
-        q = _rate_log.setdefault(ip, deque())
+        if len(_rate_log) > 4096:
+            _rate_log.clear()
+        q = _rate_log.setdefault((ip, path), deque())
         # drop entries older than 1s
         while q and now - q[0] > 1.0:
             q.popleft()
@@ -81,39 +98,15 @@ async def _rate_limit(request, call_next):
     return await call_next(request)
 
 
-# ---------------------------------------------------------------------------
-# TTL micro-cache for hot proxy endpoints. The Alpine frontend fires these
-# dozens of times per second during normal interaction; without this, every
-# upstream round-trip serializes on the single shared-cpu-1x worker and the
-# whole app grinds to 8-10s per request. 3 second TTL is invisible to humans
-# but lets the backend absorb a client that's hammering it.
-# ---------------------------------------------------------------------------
-_ttl_cache: dict[str, tuple[float, int, bytes]] = {}
-_TTL_SECONDS = 3.0
-
-
-def _cached_proxy(key: str, url: str, params: dict | None = None, timeout: float = 15.0) -> JSONResponse:
-    """GET `url`, cache the response body + status for _TTL_SECONDS, serve from
-    cache on repeated hits inside the window. Cache is per-key (caller
-    includes any variant like facility_id in the key)."""
-    import time
-    now = time.monotonic()
-    hit = _ttl_cache.get(key)
-    if hit and now - hit[0] < _TTL_SECONDS:
-        return JSONResponse(json.loads(hit[2]), status_code=hit[1])
-    r = _http.get(url, params=params or {}, timeout=timeout)
-    body = r.content or b"null"
-    _ttl_cache[key] = (now, r.status_code, body)
-    # Keep the cache from growing unbounded if facility_id values churn.
-    if len(_ttl_cache) > 256:
-        oldest = sorted(_ttl_cache.items(), key=lambda kv: kv[1][0])[:64]
-        for k, _ in oldest: _ttl_cache.pop(k, None)
-    return JSONResponse(json.loads(body), status_code=r.status_code)
-
-
 # Guardian timeline + live staff photo check-in (Dev A) — see care.py
 from care import router as care_router  # noqa: E402
 app.include_router(care_router)
+from medicines import router as medicines_router  # noqa: E402
+app.include_router(medicines_router)
+from facility_api import router as facility_router
+app.include_router(facility_router)
+from arizona import router as arizona_router  # noqa: E402
+app.include_router(arizona_router)
 
 
 # Extra pages on the same site (Dev A): pitch story, guardian view, staff check-in.
@@ -140,6 +133,11 @@ def staff_page():
 
 
 @app.get("/")
+def home():
+    return FileResponse(APP_DIR / "home.html", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/investigator")
 def index():
     # Force no-cache so demo pushes land immediately without a hard refresh.
     return FileResponse(APP_DIR / "index.html", headers=_NO_CACHE_HEADERS)
@@ -152,61 +150,32 @@ def facilities():
     return JSONResponse(json.loads(FACILITIES_PATH.read_text()))
 
 
-def _auto_anchor_signals(payload: dict, claim_type: int) -> dict:
-    """Deprecated: investigator view no longer renders SPEND cards; see
-    /investigator/drug-disparity. Retained as a no-op so legacy imports work."""
-    return payload
+# ---- chain-write lock ----
+# Off by default. Locks every route that writes on-chain (directly or via apps/onchain)
+# and the demo resets that would wipe existing records. Reads stay open.
+# Set CHAIN_WRITES_ENABLED=true (here and in apps/onchain) to unlock.
+import re as _re  # noqa: E402
+
+CHAIN_WRITES_ENABLED = os.getenv("CHAIN_WRITES_ENABLED", "false").lower() == "true"
+_LOCKED_WRITES = _re.compile(
+    r"^/(chain/commit|delivery|facility/inventory/commit|admin/reset-demo"
+    r"|care/events|care/reset|care/seed"
+    r"|facility/api/[^/]+/invoices/upload|facility/api/invoices/[^/]+/anchor)/?$")
+_LOCK_MSG = "Chain writes are locked for now. Existing records stay readable."
 
 
-@app.get("/spend/{facility_id}")
-def spend(facility_id: str):
-    """Try live Abhi service first, fall back to his pre-built sample JSON.
-    The 3-signal SPEND cards are no longer rendered in the UI — they've been
-    folded into /investigator/drug-disparity. This endpoint stays for backward
-    compatibility with older clients + the facility severity badge."""
-    payload = None
-    try:
-        r = _http.get(f"{SPEND_API_BASE}/spend/{facility_id}")
-        if r.status_code == 200:
-            payload = r.json()
-    except Exception:
-        pass
-    if payload is None:
-        sample = SPEND_SAMPLES_DIR / f"{facility_id}.json"
-        if not sample.exists():
-            raise HTTPException(404, f"no SPEND data for {facility_id}")
-        payload = json.loads(sample.read_text())
-    return JSONResponse(payload)
+@app.middleware("http")
+async def _chain_write_lock(request: Request, call_next):
+    if (not CHAIN_WRITES_ENABLED and request.method not in ("GET", "HEAD", "OPTIONS")
+            and _LOCKED_WRITES.match(request.url.path)):
+        return JSONResponse({"detail": _LOCK_MSG, "locked": True}, status_code=423)
+    return await call_next(request)
 
 
-@app.get("/pbj/{facility_id}")
-def pbj(facility_id: str):
-    """MOCK PBJ staffing summary from phantom-spend until Leo's phantom-shift is live."""
-    try:
-        r = _http.get(f"{SPEND_API_BASE}/pbj/{facility_id}")
-        if r.status_code == 200:
-            return JSONResponse(r.json())
-    except Exception:
-        pass
-    mock = REPO_ROOT / "data" / "spend" / "pbj-mock.json"
-    doc = json.loads(mock.read_text()) if mock.exists() else {"facilities": {}}
-    if facility_id not in doc["facilities"]:
-        raise HTTPException(404, f"no PBJ data for {facility_id}")
-    return JSONResponse({**doc["facilities"][facility_id], "_meta": doc.get("_meta", {})})
-
-
-@app.get("/shift/{facility_id}")
-def shift(facility_id: str):
-    payload = None
-    try:
-        r = _http.get(f"{SHIFT_API_BASE}/shift/{facility_id}")
-        if r.status_code == 200:
-            payload = r.json()
-    except Exception:
-        pass
-    if payload is None:
-        return JSONResponse({"signals": [], "note": "phantom-shift service not yet online"})
-    return JSONResponse(_auto_anchor_signals(payload, claim_type=4))
+@app.get("/chain/lock")
+def chain_lock():
+    """Read by static/nav.js to lock the sign / record buttons."""
+    return {"writes_enabled": CHAIN_WRITES_ENABLED, "message": _LOCK_MSG}
 
 
 @app.post("/chain/commit")
@@ -231,64 +200,11 @@ def admin_reset(scope: str = "all"):
     return JSONResponse(r.json(), status_code=r.status_code)
 
 
-@app.post("/facility/inventory/parse")
-async def facility_parse(req: Request):
-    body = await req.body()
-    headers = {"content-type": req.headers.get("content-type", "application/octet-stream")}
-    r = _http.post(f"{ONCHAIN_SERVICE_URL}/facility/inventory/parse", content=body, headers=headers, timeout=60.0)
-    return JSONResponse(r.json(), status_code=r.status_code)
-
-
 @app.post("/facility/inventory/commit")
 async def facility_commit(req: Request):
     body = await req.json()
     r = _http.post(f"{ONCHAIN_SERVICE_URL}/facility/inventory/commit", json=body, timeout=60.0)
     return JSONResponse(r.json(), status_code=r.status_code)
-
-
-@app.post("/facility/inventory/snapshot")
-async def facility_snapshot(req: Request):
-    """Stream the multipart body through to the onchain service."""
-    body = await req.body()
-    headers = {"content-type": req.headers.get("content-type", "application/octet-stream")}
-    r = _http.post(f"{ONCHAIN_SERVICE_URL}/facility/inventory/snapshot", content=body, headers=headers, timeout=60.0)
-    return JSONResponse(r.json(), status_code=r.status_code)
-
-
-@app.get("/facility/inventory")
-def facility_inventory(facility_id: str | None = None, limit: int = 20):
-    key = f"inv:{facility_id}:{limit}"
-    params = {"limit": limit}
-    if facility_id: params["facility_id"] = facility_id
-    return _cached_proxy(key, f"{ONCHAIN_SERVICE_URL}/facility/inventory", params)
-
-
-@app.get("/facility/inventory/periods/{facility_id}")
-def facility_periods(facility_id: str):
-    return _cached_proxy(
-        f"periods:{facility_id}",
-        f"{ONCHAIN_SERVICE_URL}/facility/inventory/periods/{facility_id}",
-    )
-
-
-@app.get("/facility/inventory/fixture-preview/{facility_id}")
-def facility_fixture_preview(facility_id: str, period: str | None = None):
-    key = f"fixture:{facility_id}:{period}"
-    params = {"period": period} if period else {}
-    return _cached_proxy(
-        key,
-        f"{ONCHAIN_SERVICE_URL}/facility/inventory/fixture-preview/{facility_id}",
-        params,
-    )
-
-
-@app.get("/investigator/drug-disparity/{facility_id}")
-def investigator_drug_disparity(facility_id: str):
-    return _cached_proxy(
-        f"drug:{facility_id}",
-        f"{ONCHAIN_SERVICE_URL}/investigator/drug-disparity/{facility_id}",
-        timeout=15.0,
-    )
 
 
 @app.get("/facility")

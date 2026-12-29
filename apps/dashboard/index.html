@@ -4,14 +4,13 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6 L90 22 V50 C90 72 72 90 50 94 C28 90 10 72 10 50 V22 Z' fill='%230f172a'/%3E%3Cpath d='M32 38 L50 72 L68 38' stroke='%23f8fafc' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Verity Care — Investigator Dashboard</title>
+  <title>Verity Care — Investigator</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
-  <script src="/static/spend-extras.js"></script>
-  <script src="/static/nav.js" defer></script>
+  <script src="/static/theme.js?v=3"></script>
+  <script src="/static/nav.js?v=4" defer></script>
   <script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
+    
     .pill-red    { background: #fee2e2; color: #991b1b; }
     .pill-yellow { background: #fef3c7; color: #92400e; }
     .pill-green  { background: #dcfce7; color: #166534; }
@@ -43,359 +42,583 @@
     }
     @keyframes pulse-slow { 0%,100% { opacity: 1 } 50% { opacity: 0.4 } }
     .pulse { animation: pulse-slow 1.4s ease-in-out infinite; }
+    /* Review levels (neutral wording: a flag means "worth a look") */
+    .lvl-high    { background:#fee2e2; color:#991b1b; }
+    .lvl-notable { background:#fef3c7; color:#92400e; }
+    .lvl-ok      { background:#f1f5f9; color:#475569; }
+    .rev-Elevated { background:#fee2e2; color:#991b1b; border-color:#fecaca; }
+    .rev-Medium   { background:#fef3c7; color:#92400e; border-color:#fde68a; }
+    .rev-Low      { background:#dcfce7; color:#166534; border-color:#bbf7d0; }
+    .bar-Elevated { border-left:4px solid #dc2626; }
+    .bar-Medium   { border-left:4px solid #d97706; }
+    .bar-Low      { border-left:4px solid #16a34a; }
+    /* Data provenance tags */
+    .tag-real { background:#dbeafe; color:#1e40af; font-size:10px; padding:1px 6px; border-radius:9999px; font-weight:600; letter-spacing:.02em; }
+    .tag-demo { background:#f3e8ff; color:#6b21a8; font-size:10px; padding:1px 6px; border-radius:9999px; font-weight:600; letter-spacing:.02em; }
+    .tag-calc { background:#e2e8f0; color:#334155; font-size:10px; padding:1px 6px; border-radius:9999px; font-weight:600; letter-spacing:.02em; }
   </style>
+  <link rel="stylesheet" href="/static/verity.css?v=3" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
-<div x-data="dashboard()" x-init="init()" class="flex min-h-screen">
+<div x-data="dashboard()" x-init="init()" class="flex flex-col md:flex-row min-h-screen">
 
-  <!-- LEFT RAIL: facilities -->
-  <aside class="w-80 bg-white border-r border-slate-200 flex flex-col">
+  <!-- LEFT RAIL: views -->
+  <aside class="w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col shrink-0">
     <div class="px-5 py-4 border-b border-slate-200">
-      <div class="text-xs tracking-wider text-slate-500 uppercase">Verity Care</div>
-      <div class="text-lg font-semibold">Investigator Dashboard</div>
+      <div class="vc-eyebrow">Step 4 · State investigators</div>
+      <h2 class="text-lg mt-1">Investigator</h2>
       <div class="mt-2 flex items-center gap-2 text-xs">
         <span class="inline-block w-2 h-2 rounded-full" :class="chain.ok ? 'dot-green' : 'dot-red'"></span>
         <span class="text-slate-600" x-text="chain.ok ? ('on-chain: ' + chain.chain + (chain.mock ? ' (mock)' : '')) : 'on-chain: offline'"></span>
       </div>
     </div>
-    <div class="overflow-y-auto flex-1">
-      <template x-for="f in facilities" :key="f.id">
-        <button @click="select(f)"
-                class="w-full text-left px-5 py-3 border-b border-slate-100 hover:bg-slate-50"
-                :class="selected?.id === f.id ? 'bg-slate-100' : ''">
-          <div class="flex items-center gap-3">
-            <span class="w-2 h-2 rounded-full flex-shrink-0"
-                  :class="'dot-' + f.severity_hint"></span>
-            <div class="flex-1 min-w-0">
-              <div class="font-medium text-sm truncate" x-text="f.name"></div>
-              <div class="text-xs text-slate-500" x-text="f.state + ' · CCN ' + f.ccn + ' · ' + f.beds + ' beds'"></div>
-            </div>
-          </div>
+    <nav class="p-3 space-y-1 text-sm">
+      <button @click="showOverview()" class="w-full text-left px-3 py-2 rounded-lg flex items-center justify-between"
+              :class="view === 'overview' ? 'bg-slate-900 text-white' : 'hover:bg-slate-100'">
+        <span>Arizona overview</span><span class="text-xs opacity-70" x-text="az.data ? az.data.count : ''"></span>
+      </button>
+      <button @click="showCases()" class="w-full text-left px-3 py-2 rounded-lg flex items-center justify-between"
+              :class="view === 'cases' ? 'bg-slate-900 text-white' : 'hover:bg-slate-100'">
+        <span>Known cases</span><span class="text-xs opacity-70" x-text="knownCases().length"></span>
+      </button>
+    </nav>
+    <div class="px-5 pt-3 pb-1 text-[11px] uppercase tracking-wider text-slate-400">Demo facility</div>
+    <div class="px-3 space-y-1">
+      <template x-for="r in demoRows()" :key="r.ccn">
+        <button @click="openFacility(r)" class="w-full text-left px-3 py-2 rounded-lg text-sm"
+                :class="view === 'facility' && selected?.ccn === r.ccn ? 'bg-slate-100 font-medium' : 'hover:bg-slate-50'">
+          <div x-text="r.name"></div>
+          <div class="text-xs text-slate-500" x-text="r.city + ' · CCN ' + r.ccn"></div>
         </button>
       </template>
     </div>
+    <template x-if="recent.length">
+      <div>
+        <div class="px-5 pt-4 pb-1 text-[11px] uppercase tracking-wider text-slate-400">Recently opened</div>
+        <div class="px-3 space-y-1">
+          <template x-for="r in recent" :key="r.ccn">
+            <button @click="openFacility(r)" class="w-full text-left px-3 py-1.5 rounded-lg text-sm hover:bg-slate-50"
+                    :class="view === 'facility' && selected?.ccn === r.ccn ? 'bg-slate-100 font-medium' : ''">
+              <div class="truncate" x-text="r.name"></div>
+            </button>
+          </template>
+        </div>
+      </div>
+    </template>
+    <div class="mt-auto p-4 text-[11px] text-slate-400 leading-snug">
+      Public data: CMS Provider Data Catalog and CMS HCRIS cost reports. Invoices, residents and care events at the demo facility are synthetic.
+    </div>
   </aside>
-
   <!-- MAIN -->
-  <main class="flex-1 flex flex-col">
+  <main class="flex-1 flex flex-col min-w-0">
 
     <!-- Header -->
     <header class="bg-white border-b border-slate-200 px-8 py-5">
-      <template x-if="selected">
+      <template x-if="view === 'overview'">
         <div>
-          <div class="flex items-center gap-3">
-            <h1 class="text-2xl font-semibold" x-text="selected.name"></h1>
-            <span class="px-2 py-0.5 rounded text-xs font-medium"
-                  :class="'pill-' + (aggregate_severity || selected.severity_hint)"
-                  x-text="(aggregate_severity || selected.severity_hint).toUpperCase()"></span>
-          </div>
-          <div class="text-sm text-slate-500 mt-1">
-            <span x-text="selected.state"></span> ·
-            <span>CCN <span x-text="selected.ccn"></span></span> ·
-            <span x-text="selected.beds + ' beds'"></span> ·
-            parent <span class="font-medium text-slate-700" x-text="selected.parent_llc_hint"></span>
-          </div>
-          <div class="text-xs text-slate-500 mt-1" x-show="selected.id !== 'mi-casa-life-care-az'">
-            cited:
-            <a :href="selected.citation.url" target="_blank" class="text-blue-600 hover:underline"
-               x-text="selected.citation.source"></a>
+          <h1 class="text-2xl font-semibold">Every nursing home in Arizona</h1>
+          <div class="text-sm text-slate-500 mt-1 flex flex-wrap items-center gap-2">
+            <span x-show="az.data" class="text-xs font-semibold rounded px-1.5 py-0.5"
+                  :class="az.data?.mode === 'live' ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-700'"
+                  x-text="az.data?.mode === 'live' ? 'LIVE · fetched ' + formatTime(az.data.fetched_at) : 'CACHED · fetched ' + formatTime(az.data?.fetched_at)"></span>
+            <span x-show="az.data">CMS data release <b x-text="fmtDate(az.data?.processing_date)"></b> (CMS publishes monthly) · FY2024 cost reports for <b x-text="az.data?.with_cost_report"></b> of <span x-text="az.data?.count"></span> homes</span>
+            <span x-show="az.data?.refreshing" class="text-xs text-slate-400">refreshing from CMS…</span>
+            <span x-show="az.loading" class="text-xs text-slate-400">loading from CMS…</span>
           </div>
         </div>
       </template>
-      <template x-if="!selected">
-        <div class="text-slate-400">Select a facility on the left to begin.</div>
+      <template x-if="view === 'cases'">
+        <div>
+          <h1 class="text-2xl font-semibold">Known cases</h1>
+          <div class="text-sm text-slate-500 mt-1">Public enforcement records and reporting we cite. Facts and links only.</div>
+        </div>
+      </template>
+      <template x-if="view === 'facility' && selected">
+        <div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <button @click="showOverview()" class="text-sm text-slate-500 hover:text-slate-800">← Arizona</button>
+            <h1 class="text-2xl font-semibold" x-text="selected.name"></h1>
+            <template x-if="med.data && med.data.roll_up">
+              <span class="px-2 py-0.5 rounded text-xs font-medium border" :class="'rev-' + med.data.roll_up.review"
+                    x-text="'Review: ' + med.data.roll_up.review + ' (demo invoices)'"></span>
+            </template>
+          </div>
+          <div class="text-sm text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-1 items-center">
+            <span x-text="(selected.city || '') + ', ' + (selected.state || 'AZ')"></span>
+            <span>CCN <span class="mono" x-text="selected.ccn"></span></span>
+            <template x-if="selected.az">
+              <span class="flex flex-wrap gap-x-3 gap-y-1 items-center">
+                <span x-text="selected.az.beds + ' beds · ' + (selected.az.avg_residents ?? '—') + ' residents/day'"></span>
+                <span x-text="(selected.az.overall_rating ?? '—') + '★ overall · ' + (selected.az.health_rating ?? '—') + '★ inspections'"></span>
+                <span x-text="selected.az.fines ? (selected.az.fines + ' fines, ' + usd(selected.az.fines_total, 0)) : 'no fines'"></span>
+                <span>owner <b class="text-slate-700" x-text="selected.az.owner || selected.az.chain || '—'"></b></span>
+                <span class="tag-real">REAL · CMS</span>
+                <a :href="'https://www.medicare.gov/care-compare/details/nursing-home/' + selected.ccn" target="_blank" class="text-blue-600 hover:underline text-xs">Care Compare ↗</a>
+                <a x-show="own.data?.links" :href="own.data?.links?.provider_records" target="_blank" class="text-blue-600 hover:underline text-xs">CMS record for this home ↗</a>
+              </span>
+            </template>
+          </div>
+        </div>
       </template>
     </header>
 
-    <!-- Tabs -->
-    <nav class="bg-white border-b border-slate-200 px-8 flex gap-6">
+    <!-- Tabs (facility view) -->
+    <nav x-show="view === 'facility' && selected" class="bg-white border-b border-slate-200 px-8 flex gap-6">
       <template x-for="t in visibleTabs()" :key="t">
-        <button @click="activeTab = t"
+        <button @click="setTab(t)"
                 class="py-3 border-b-2 text-sm font-medium"
                 :class="activeTab === t ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-700'">
           <span x-text="t.toUpperCase()"></span>
         </button>
       </template>
     </nav>
-
     <!-- Tab content -->
     <section class="flex-1 overflow-y-auto p-8">
-      <template x-if="!selected">
-        <div class="text-slate-400">No facility selected.</div>
+
+      <!-- ARIZONA OVERVIEW (real CMS + cost report data, facts only, no score) -->
+      <template x-if="view === 'overview'">
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center gap-2 text-sm">
+            <input x-model="az.q" placeholder="Search name, city, owner" class="border border-slate-300 rounded-lg px-3 py-1.5 w-64">
+            <template x-for="f in azFilters" :key="f.id">
+              <button @click="az.filter = az.filter === f.id ? '' : f.id" class="border rounded px-3 py-1 text-xs"
+                      :class="az.filter === f.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-300 hover:bg-slate-50'"
+                      x-text="f.label + ' (' + azCount(f.id) + ')'"></button>
+            </template>
+            <span class="ml-auto text-xs text-slate-500" x-text="azRows().length + ' shown'"></span>
+          </div>
+          <div class="text-xs text-slate-500">Facts only, no score. A fine, a low rating or a related-party cost is public information, not a finding. Click a column to sort; click a row to open the facility.</div>
+          <div class="bg-white border border-slate-200 rounded-lg overflow-x-auto shadow-sm">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50 text-xs text-slate-500">
+                <tr>
+                  <template x-for="c in azCols" :key="c.key">
+                    <th class="px-3 py-2 font-medium cursor-pointer select-none align-bottom" :class="c.num ? 'text-right' : 'text-left'"
+                        @click="sortBy(c.key)">
+                      <span x-text="c.label"></span><span x-text="az.sort === c.key ? (az.dir > 0 ? ' ↑' : ' ↓') : ''"></span>
+                    </th>
+                  </template>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="r in azRows()" :key="r.ccn">
+                  <tr @click="openFacility(r)" class="border-t border-slate-100 hover:bg-blue-50 cursor-pointer">
+                    <td class="px-3 py-2">
+                      <div class="font-medium flex items-center gap-2 whitespace-nowrap"><span x-text="r.name"></span>
+                        <span x-show="r.has_demo_data" class="tag-demo">DEMO DATA</span></div>
+                      <div class="text-xs text-slate-500" x-text="r.city"></div>
+                    </td>
+                    <td class="px-3 py-2 text-right mono" x-text="r.beds ?? '—'"></td>
+                    <td class="px-3 py-2 text-right mono" x-text="r.avg_residents ?? '—'"></td>
+                    <td class="px-3 py-2 text-right" x-text="r.overall_rating ? r.overall_rating + '★' : '—'"></td>
+                    <td class="px-3 py-2 text-right" x-text="r.health_rating ? r.health_rating + '★' : '—'"></td>
+                    <td class="px-3 py-2 text-right mono" x-text="r.deficiencies ?? '—'"></td>
+                    <td class="px-3 py-2 text-right mono" x-text="r.fines_total ? usd(r.fines_total, 0) : '—'"></td>
+                    <td class="px-3 py-2 text-xs min-w-[13rem]">
+                      <div x-text="r.owner || r.chain || '—'"></div>
+                      <div class="text-slate-400" x-show="r.chain && r.chain_az > 1" x-text="r.chain + ': ' + r.chain_az + ' AZ homes'"></div>
+                    </td>
+                    <td class="px-3 py-2 text-right mono" x-text="r.related_party_above_cost > 0 ? usd(r.related_party_above_cost, 0) : (r.cost_report ? '—' : 'no report')"></td>
+                    <td class="px-3 py-2 text-right mono" x-text="r.drugs_per_resident_day ? usd(r.drugs_per_resident_day) : '—'"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+          <div class="text-xs text-slate-500 space-y-0.5" x-show="az.data">
+            <div>Sources:
+              <template x-for="(s, k) in (az.data?.sources || {})" :key="k">
+                <a :href="s.dataset_url" target="_blank" class="text-blue-600 hover:underline mr-3" x-text="s.dataset + ' ↗'"></a>
+              </template></div>
+            <div>"Related-party above cost" = what the home recorded for services from organizations that share its ownership, minus those organizations' own cost (Worksheet A-8-1, net). Arizona median drug cost: <span x-text="usd(az.data?.az_median_drugs_per_resident_day)"></span> per resident-day.</div>
+          </div>
+        </div>
       </template>
 
-      <!-- SPENDING -->
-      <template x-if="selected && activeTab === 'spending'">
-        <div x-init="loadDrugDisparity(); loadSnapshotCards(); startSpendPoll()">
-          <!-- Single unified view: drug-level disparity. The 3-signal fraud view
-               used to live behind a toggle; it's now folded into the per-drug
-               tiles below (price gap, volume vs clinical demand, markup). -->
-          <div class="mb-4 text-xs text-slate-500">
-            Drug-level reconciliation: clinical demand (residents × daily rate) vs the facility's own on-chain inventory + invoice attestations. Each drug tile = one fraud signal, chained to the signed snapshot that generated it.
-          </div>
-
-          <template x-if="!drug.data">
-            <div class="text-slate-500 text-sm">Loading drug-level disparity…</div>
-          </template>
-          <template x-if="drug.data && drug.data.tiles && !drug.data.tiles.length">
-            <div class="text-slate-500 text-sm">No inventory snapshot for this facility yet. Facility operator needs to upload one at <a href="/facility" class="text-blue-600 underline">/facility</a>.</div>
-          </template>
-
-          <!-- Roll-up banner -->
-          <template x-if="drug.data && drug.data.roll_up">
-            <div class="mb-5 rounded-lg p-5 border"
-                 :class="{red:'pill-red border-red-200', yellow:'pill-yellow border-yellow-200', green:'pill-green border-green-200'}[drug.data.roll_up.severity]">
-              <div class="flex items-start justify-between gap-4">
-                <div>
-                  <div class="text-xs tracking-wider uppercase opacity-80 mb-1">facility roll-up · <span x-text="drug.data.roll_up.period"></span></div>
-                  <div class="text-lg font-semibold" x-text="drug.data.roll_up.facility_name || selected.name"></div>
-                  <div class="text-xs opacity-80" x-text="drug.data.roll_up.total_beds + ' beds · ' + drug.data.roll_up.average_daily_census + ' avg daily census'"></div>
-                </div>
-                <div class="text-right">
-                  <div class="text-xs opacity-80">combined phantom spend</div>
-                  <div class="text-2xl font-bold mono" x-text="'$' + drug.data.roll_up.combined_phantom_spend.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})"></div>
-                </div>
+      <!-- KNOWN CASES (cited public records, no analysis) -->
+      <template x-if="view === 'cases'">
+        <div class="space-y-3 max-w-3xl">
+          <template x-for="f in knownCases()" :key="f.id">
+            <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold" x-text="f.name"></span>
+                <span class="text-xs text-slate-500" x-text="f.state + ' · CCN ' + f.ccn"></span>
+                <span class="tag-real ml-auto">CITED PUBLIC RECORD</span>
               </div>
-              <div class="mt-4 grid grid-cols-3 gap-4 text-xs">
-                <div>
-                  <div class="opacity-80">monthly drug spend</div>
-                  <div class="font-semibold text-sm" x-text="'$' + drug.data.roll_up.monthly_drug_spend.toLocaleString('en-US',{maximumFractionDigits:0})"></div>
-                </div>
-                <div>
-                  <div class="opacity-80">matches clinical demand (NADAC)</div>
-                  <div class="font-semibold text-sm" x-text="'$' + drug.data.roll_up.matches_clinical_demand.toLocaleString('en-US',{maximumFractionDigits:0})"></div>
-                </div>
-                <div>
-                  <div class="opacity-80">unaccounted + markup overpay</div>
-                  <div class="font-semibold text-sm" x-text="'$' + (drug.data.roll_up.unaccounted_excess_spend + drug.data.roll_up.markup_overpayment).toLocaleString('en-US',{maximumFractionDigits:0})"></div>
-                </div>
-              </div>
-              <template x-if="drug.data.roll_up.staged_only">
-                <div class="mt-3 text-xs opacity-80 italic">
-                  ⓘ staged fixture (no live snapshot anchored yet) — operator can anchor at <a href="/facility" class="underline">/facility</a>
-                </div>
+              <div class="text-sm text-slate-600 mt-1" x-text="f.public_record"></div>
+              <a :href="f.citation?.url" target="_blank" class="text-xs text-blue-600 hover:underline" x-text="(f.citation?.source || 'source') + ' ↗'"></a>
+            </div>
+          </template>
+          <div class="text-xs text-slate-500">These are summaries of the cited sources. We run no spending analysis on these facilities.</div>
+        </div>
+      </template>
+
+      <template x-if="view === 'facility' && selected">
+      <div>
+      <!-- SPENDING · medicine tiles (build plan Phase 2): facilities with medicine data -->
+      <template x-if="selected && activeTab === 'spending' && med.data && med.data.tiles && med.data.tiles.length">
+        <div>
+          <!-- Month + legend -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-slate-500 uppercase tracking-wider">Invoice month</span>
+              <template x-for="p in med.data.periods" :key="p">
+                <button @click="loadMedicines(p)" class="px-2.5 py-1 rounded border mono"
+                        :class="p === med.data.period ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'"
+                        x-text="monthName(p)"></button>
               </template>
             </div>
-          </template>
+            <div class="flex items-center gap-2 text-[11px] text-slate-500">
+              <span class="tag-real">REAL</span> public data
+              <span class="tag-demo">DEMO</span> synthetic
+              <span class="tag-calc">CALC</span> calculated from the two
+            </div>
+          </div>
 
-          <!-- Monthly snapshot strip: one card per on-chain inventory commit -->
-          <template x-if="snapshotCards && snapshotCards.length">
-            <div class="mb-5">
-              <div class="text-xs tracking-wider uppercase text-slate-500 mb-2">on-chain inventory snapshots</div>
-              <div class="grid grid-cols-3 gap-3">
-                <template x-for="s in snapshotCards" :key="s.tx_hash || s.period">
-                  <article class="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm flex flex-col">
-                    <template x-if="s.image_url && s.pin_mode === 'pinata'">
-                      <a :href="s.image_url" target="_blank" class="block bg-slate-50 aspect-[4/5] overflow-hidden">
-                        <img :src="s.image_url" :alt="s.period" class="w-full h-full object-cover">
-                      </a>
-                    </template>
-                    <template x-if="!(s.image_url && s.pin_mode === 'pinata')">
-                      <div class="bg-slate-50 aspect-[4/5] flex items-center justify-center text-xs text-slate-400 p-3 text-center" x-text="s.image_cid || '(no photo)'"></div>
-                    </template>
-                    <div class="p-3 text-xs space-y-1 flex-1">
-                      <div class="flex items-center gap-2">
-                        <span class="font-semibold text-slate-800 mono" x-text="s.period"></span>
-                        <template x-if="isNew(s)">
-                          <span class="pill-red px-1.5 py-0.5 rounded text-[10px] font-bold">NEW</span>
-                        </template>
-                        <template x-if="s.block_number">
-                          <span class="pill-green px-1.5 py-0.5 rounded text-[10px]">✓ block <span x-text="s.block_number"></span></span>
-                        </template>
-                        <template x-if="!s.block_number && !s.mocked">
-                          <span class="pill-yellow px-1.5 py-0.5 rounded text-[10px] pulse">pending</span>
-                        </template>
-                      </div>
-                      <div class="text-slate-600 truncate" x-text="s.supplier || '—'"></div>
-                      <div class="text-slate-500 mono" x-text="'$' + (s.receipt_total || 0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})"></div>
-                      <div class="text-[10px] text-slate-400 uppercase tracking-wider pt-0.5">anchored</div>
-                      <div class="text-[11px] text-slate-600" x-text="formatTime(s.committed_at) || '—'"></div>
-                      <div class="pt-1 flex items-center gap-2 text-[11px]">
-                        <template x-if="s.explorer_url">
-                          <a :href="s.explorer_url" target="_blank" class="text-blue-600 hover:underline">Basescan ↗</a>
-                        </template>
-                        <template x-if="s.metadata_url">
-                          <a :href="s.metadata_url" target="_blank" class="text-blue-600 hover:underline">metadata ↗</a>
-                        </template>
-                        <span class="text-slate-400 mono truncate" x-text="s.tx_hash ? (s.tx_hash.slice(0,8) + '…' + s.tx_hash.slice(-4)) : ''"></span>
-                      </div>
-                    </div>
-                  </article>
-                </template>
+          <!-- Roll-up -->
+          <div class="mb-5 rounded-lg border p-5 bg-white" :class="'bar-' + med.data.roll_up.review">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <div class="text-xs uppercase tracking-wider text-slate-500">Medicines · <span x-text="monthName(med.data.period)"></span></div>
+                <div class="text-lg font-semibold" x-text="med.data.facility.name"></div>
+                <div class="text-xs text-slate-500 mt-0.5">
+                  <span x-text="med.data.facility.demo_residents + ' demo residents'"></span> <span class="tag-demo">DEMO</span>
+                  · CMS average <span x-text="med.data.facility.cms.avg_residents_per_day"></span> residents/day <span class="tag-real">REAL</span>
+                </div>
               </div>
-              <div class="mt-2 text-[11px] text-slate-500">
-                Each card is a real Base Sepolia commit signed by the facility wallet. Click any Basescan link to verify the tx + the IPFS-pinned receipt photo.
+              <div class="text-right">
+                <div class="text-xs text-slate-500">Review priority</div>
+                <div class="inline-block mt-1 px-3 py-1 rounded border text-sm font-semibold" :class="'rev-' + med.data.roll_up.review" x-text="med.data.roll_up.review"></div>
+                <div class="text-[11px] text-slate-400 mt-1">a flag means worth a look, not wrongdoing</div>
               </div>
             </div>
-          </template>
 
-          <!-- Per-drug tiles -->
-          <div class="space-y-3" x-show="drug.data?.tiles?.length">
-            <template x-for="t in (drug.data?.tiles || [])" :key="t.drug">
-              <article class="bg-white border rounded-lg p-4 shadow-sm"
-                       :class="{red:'border-red-200', yellow:'border-amber-200', green:'border-green-200'}[t.severity]">
-                <div class="flex items-start justify-between gap-4 mb-2">
-                  <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full" :class="'dot-' + t.severity"></span>
-                    <span class="font-medium" x-text="t.display_name"></span>
-                    <span class="text-xs rounded px-1.5 py-0.5" :class="'pill-' + t.severity" x-text="t.severity"></span>
-                    <template x-if="t.qty_delta !== null && t.qty_delta !== undefined && t.qty_delta !== 0">
-                      <span class="text-[11px] mono" :class="t.qty_delta > 0 ? 'text-red-700' : 'text-green-700'"
-                            x-text="(t.qty_delta > 0 ? '+' : '') + t.qty_delta + ' vs prev'"></span>
-                    </template>
-                    <span class="text-xs text-slate-400 mono" x-text="t.ndc || ''"></span>
+            <div class="mt-4 grid grid-cols-3 gap-4 text-sm">
+              <div class="rounded bg-slate-50 p-3">
+                <div class="text-xs text-slate-500">Paid on this invoice <span class="tag-demo">DEMO</span></div>
+                <div class="text-xl font-semibold mono" x-text="usd(med.data.roll_up.total_paid)"></div>
+              </div>
+              <div class="rounded bg-slate-50 p-3">
+                <div class="text-xs text-slate-500">Same quantities at NADAC <span class="tag-calc">CALC</span></div>
+                <div class="text-xl font-semibold mono" x-text="usd(med.data.roll_up.total_at_nadac)"></div>
+              </div>
+              <div class="rounded p-3" :class="med.data.roll_up.difference > 0 ? 'bg-amber-50' : 'bg-green-50'">
+                <div class="text-xs text-slate-500">Difference</div>
+                <div class="text-xl font-semibold mono" :class="med.data.roll_up.difference > 0 ? 'text-amber-800' : 'text-green-800'"
+                     x-text="usd(Math.abs(med.data.roll_up.difference)) + (med.data.roll_up.difference > 0 ? ' more' : ' less')"></div>
+              </div>
+            </div>
+
+            <ul class="mt-4 space-y-1.5 text-sm">
+              <template x-for="r in med.data.roll_up.reasons" :key="r.check">
+                <li class="flex items-start gap-2">
+                  <span class="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded mt-0.5 w-16 text-center flex-shrink-0" :class="'lvl-' + r.level" x-text="r.level"></span>
+                  <span class="text-[11px] uppercase tracking-wider text-slate-400 w-14 flex-shrink-0 mt-0.5" x-text="r.check"></span>
+                  <span class="text-slate-700" x-text="r.text"></span>
+                </li>
+              </template>
+            </ul>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-4 text-xs text-slate-600">
+              <div x-show="med.data.invoice">
+                <div class="text-slate-400 uppercase tracking-wider mb-0.5"><span x-text="(med.data.invoice?.count || 1) > 1 ? med.data.invoice.count + ' invoices this month' : 'Invoice'"></span> <span class="tag-demo">DEMO</span></div>
+                <div><span class="mono font-medium" x-text="med.data.invoice?.invoice_no"></span> · <span x-text="med.data.invoice?.date"></span></div>
+                <div x-text="med.data.invoice?.supplier_label"></div>
+                <div class="text-slate-400 italic">Demo invoice: illustrative. <span x-text="med.data.invoice?.note"></span></div>
+              </div>
+              <div x-show="med.data.roll_up.context.drugs_fy2024">
+                <div class="text-slate-400 uppercase tracking-wider mb-0.5">Real books <span class="tag-real">REAL</span></div>
+                <div>FY2024 drug costs <span class="mono font-medium" x-text="usd(med.data.roll_up.context.drugs_fy2024, 0)"></span>
+                  = <span class="mono font-medium" x-text="usd(med.data.roll_up.context.drugs_per_resident_day)"></span> per resident-day
+                  (Arizona median <span class="mono" x-text="usd(med.data.roll_up.context.az_median_per_resident_day)"></span>)</div>
+                <template x-if="med.data.related_party.reported_drug_costs">
+                  <div>Related-party pharmacy, as the facility reported it: <span class="mono" x-text="usd(med.data.related_party.reported_drug_costs.recorded, 0)"></span>
+                    recorded vs <span class="mono" x-text="usd(med.data.related_party.reported_drug_costs.related_org_cost, 0)"></span> pharmacy cost
+                    (<span x-text="med.data.related_party.reported_drug_costs.markup_pct"></span>% above)</div>
+                </template>
+                <a :href="med.data.roll_up.context.source_url" target="_blank" class="text-blue-600 hover:underline" x-text="med.data.roll_up.context.source + ' ↗'"></a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Medicine tiles -->
+          <div class="space-y-3">
+            <template x-for="t in med.data.tiles" :key="t.medicine_id">
+              <article class="bg-white border border-slate-200 rounded-lg shadow-sm" :class="'bar-' + t.review">
+                <!-- Header -->
+                <div class="px-4 pt-3 pb-2 flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div class="font-semibold text-slate-900"><span x-text="t.name"></span> <span class="font-normal text-slate-500" x-text="t.strength + ' · ' + t.pack"></span></div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">NDC <span class="mono" x-text="t.ndc_display"></span> · <span x-text="monthName(med.data.period)"></span></div>
                   </div>
-                  <div class="text-right text-xs text-slate-500">
-                    line total <span class="font-medium text-slate-800 mono" x-text="'$' + t.line_total.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})"></span>
+                  <div class="flex items-center gap-1.5">
+                    <template x-for="k in ['price','volume','related']" :key="k">
+                      <span class="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded" :class="'lvl-' + t.checks[k]" x-text="k + ': ' + t.checks[k]"></span>
+                    </template>
+                    <span class="ml-1 px-2 py-0.5 rounded border text-xs font-semibold" :class="'rev-' + t.review" x-text="'Review: ' + t.review"></span>
                   </div>
                 </div>
-                <div class="grid grid-cols-6 gap-3 text-xs">
-                  <div>
-                    <div class="text-slate-500 flex items-center gap-1">residents on drug <span class="info-dot" data-tip="How many residents in this facility are prescribed this drug. Pulled from the facility's own PBJ + resident conditions data. Multiply by daily rate × 30 to get expected monthly consumption.">ⓘ</span></div>
-                    <div class="font-semibold text-slate-800 mono" x-text="t.residents_on_drug"></div>
-                    <div class="text-slate-400" x-text="'rate ' + t.rate_per_user_per_day + ' ' + t.unit + '/day'"></div>
+
+                <!-- Three columns: need · invoice · price -->
+                <div class="px-4 pb-3 grid grid-cols-3 gap-4 text-sm">
+                  <div class="rounded bg-slate-50 p-3 space-y-2">
+                    <div>
+                      <div class="text-xs text-slate-500">Residents on this drug <span class="tag-demo">DEMO</span></div>
+                      <button @click="toggle('res', t.medicine_id)" class="group text-left">
+                        <span class="text-lg font-semibold text-blue-700 group-hover:underline mono" x-text="t.residents_count"></span>
+                        <span class="text-xs text-blue-600 group-hover:underline" x-text="openRes[t.medicine_id] ? 'hide residents' : 'show residents'"></span>
+                      </button>
+                    </div>
+                    <div>
+                      <div class="text-xs text-slate-500">Needed this month <span class="tag-calc">CALC</span></div>
+                      <div class="text-lg font-semibold mono" x-text="t.needed.packs + ' ' + plural(t.pack_unit, t.needed.packs)"></div>
+                      <div class="text-[11px] text-slate-500" x-text="t.needed.how"></div>
+                    </div>
                   </div>
-                  <div>
-                    <div class="text-slate-500 flex items-center gap-1">expected / mo <span class="info-dot" data-tip="Clinically-justified monthly quantity = residents_on_drug × rate_per_user_per_day × 30 days. The ceiling of what this facility should legitimately need to buy.">ⓘ</span></div>
-                    <div class="font-semibold text-slate-800 mono" x-text="t.expected_monthly_qty"></div>
-                    <div class="text-slate-400">clinical</div>
+
+                  <div class="rounded bg-slate-50 p-3 space-y-2">
+                    <div>
+                      <div class="text-xs text-slate-500">Invoiced <span class="tag-demo">DEMO</span></div>
+                      <template x-if="t.invoiced">
+                        <div>
+                          <button @click="toggle('inv', t.medicine_id)" class="group text-left block">
+                            <span class="text-lg font-semibold text-blue-700 group-hover:underline mono" x-text="t.invoiced.qty + ' ' + plural(t.pack_unit, t.invoiced.qty)"></span>
+                            <span class="block text-[11px] text-blue-600 group-hover:underline"><span class="mono" x-text="t.invoiced.invoice_no"></span> · <span x-text="openInv[t.medicine_id] ? 'hide invoice line' : 'show invoice line'"></span></span>
+                          </button>
+                        </div>
+                      </template>
+                      <template x-if="!t.invoiced"><div class="text-sm text-slate-500">Not on this month's invoice</div></template>
+                    </div>
+                    <template x-if="t.invoiced && t.volume_ratio">
+                      <div class="text-sm font-medium" :class="t.checks.volume === 'ok' ? 'text-slate-700' : (t.checks.volume === 'high' ? 'text-red-700' : 'text-amber-700')"
+                           x-text="volumeSentence(t)"></div>
+                    </template>
                   </div>
-                  <div>
-                    <div class="text-slate-500 flex items-center gap-1">invoiced <span class="info-dot" data-tip="Quantity the facility billed Medicaid for this period, direct from the supplier invoice they uploaded + facility-wallet-signed on-chain. The facility cannot deny this number.">ⓘ</span></div>
-                    <div class="font-semibold text-slate-800 mono" x-text="t.invoiced_qty"></div>
-                    <div class="text-slate-400" x-text="'@$' + t.unit_price.toFixed(2)"></div>
-                  </div>
-                  <div>
-                    <div class="text-slate-500 flex items-center gap-1">NADAC fair price <span class="info-dot" data-tip="CMS National Average Drug Acquisition Cost — the price US pharmacies actually paid wholesale, published weekly by CMS. The industry benchmark for 'fair price'. Facility charging materially more than NADAC = overbilling.">ⓘ</span></div>
-                    <div class="font-semibold text-slate-800 mono" x-text="'$' + (t.ref_price_nadac || 0).toFixed(2)"></div>
-                    <div class="text-slate-400">CMS Nov 2026</div>
-                  </div>
-                  <div>
-                    <div class="text-slate-500 flex items-center gap-1">on-hand Δ <span class="info-dot" data-tip="Physical cabinet count: start-of-month → end-of-month. 'implied' below = total vials that physically left the building this period (invoiced + start − end). Ties the paper invoice to physical reality.">ⓘ</span></div>
-                    <div class="font-semibold text-slate-800 mono" x-text="t.inventory_start + '→' + t.inventory_end"></div>
-                    <div class="text-slate-400" x-text="'implied ' + t.implied_consumption"></div>
-                  </div>
-                  <div>
-                    <div class="text-slate-500 flex items-center gap-1">disparity <span class="info-dot" data-tip="Fraud math punchline. Top number = invoiced − expected (excess vials billed beyond clinical need). Bottom number = markup multiplier vs NADAC. Both numbers red = hard fraud signal.">ⓘ</span></div>
-                    <div class="font-semibold mono" :class="t.excess_qty > 0 ? 'text-red-700' : 'text-slate-800'"
-                         x-text="(t.excess_qty > 0 ? '+' : '') + t.excess_qty + ' ' + t.unit"></div>
-                    <div class="font-semibold mono" :class="t.markup_x > 1.5 ? 'text-red-700' : 'text-amber-700'"
-                         x-text="t.markup_x + 'x NADAC'"></div>
+
+                  <div class="rounded bg-slate-50 p-3 space-y-2">
+                    <div class="flex justify-between gap-2">
+                      <div>
+                        <div class="text-xs text-slate-500">Price paid <span class="tag-demo">DEMO</span></div>
+                        <div class="text-lg font-semibold mono" x-text="t.invoiced ? usd(t.invoiced.unit_price) : '—'"></div>
+                      </div>
+                      <div class="text-right">
+                        <div class="text-xs text-slate-500">NADAC fair price <span class="tag-real">REAL</span></div>
+                        <div class="text-lg font-semibold mono" x-text="usd(t.nadac.nadac_per_pack)"></div>
+                      </div>
+                    </div>
+                    <div class="text-[11px] text-slate-500">
+                      <span x-text="t.nadac.formula"></span> · effective <span x-text="t.nadac.effective_date"></span>
+                      <span x-show="t.nadac.cached" class="text-slate-400">(cached)</span>
+                    </div>
+                    <div class="text-[11px] flex gap-3">
+                      <a :href="t.nadac.record_url" target="_blank" class="text-blue-600 hover:underline" x-text="'NADAC record for NDC ' + (t.ndc_display || t.ndc || '') + ' ↗'"></a>
+                      <a :href="t.nadac.dataset_url" target="_blank" class="text-slate-500 hover:underline">full NADAC dataset ↗</a>
+                    </div>
                   </div>
                 </div>
-                <template x-if="t.severity !== 'green' && (t.excess_spend > 0 || t.markup_overpay > 0)">
-                  <div class="mt-3 pt-3 border-t border-slate-100 text-xs flex gap-4 text-red-700">
-                    <template x-if="t.excess_qty > 0">
-                      <span title="Dollar value of vials invoiced beyond clinical need = excess_qty × unit_price">excess spend <span class="font-semibold mono" x-text="'$' + t.excess_spend.toLocaleString('en-US',{maximumFractionDigits:0})"></span></span>
-                    </template>
-                    <template x-if="t.markup_overpay > 0">
-                      <span title="Dollar overpayment vs NADAC = (unit_price − NADAC) × invoiced_qty. What CMS could claw back even if the volume were legitimate.">markup overpayment <span class="font-semibold mono" x-text="'$' + t.markup_overpay.toLocaleString('en-US',{maximumFractionDigits:0})"></span></span>
-                    </template>
+
+                <!-- Should-have-cost vs paid -->
+                <template x-if="t.invoiced">
+                  <div class="mx-4 mb-3 rounded px-3 py-2 text-sm flex flex-wrap items-center gap-x-6 gap-y-1"
+                       :class="t.difference > 0 ? 'bg-amber-50' : 'bg-green-50'">
+                    <span class="text-slate-600">At NADAC: <span class="mono" x-text="t.invoiced.qty + ' × ' + usd(t.nadac.nadac_per_pack) + ' = ' + usd(t.should_have_cost)"></span></span>
+                    <span class="text-slate-600">Paid: <span class="mono" x-text="t.invoiced.qty + ' × ' + usd(t.invoiced.unit_price) + ' = ' + usd(t.paid)"></span></span>
+                    <span class="font-semibold" :class="t.difference > 0 ? 'text-amber-800' : 'text-green-800'"
+                          x-text="usd(Math.abs(t.difference)) + (t.difference > 0 ? ' MORE' : ' LESS') + ' than the fair price (' + (t.difference_pct > 0 ? '+' : '') + t.difference_pct + '%)'"></span>
                   </div>
                 </template>
-                <!-- Open-data provenance: one link that actually works. DailyMed
-                     returns the real FDA-registered drug label — anyone can see
-                     it's a legitimate pharmaceutical, not a made-up product. -->
-                <div class="mt-3 pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span class="uppercase tracking-wider text-slate-400">source</span>
-                  <a :href="'https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=' + encodeURIComponent(t.search_name || t.display_name)"
-                     target="_blank" class="text-blue-600 hover:underline font-medium">View FDA label ↗</a>
-                </div>
+
+                <!-- Residents list -->
+                <template x-if="openRes[t.medicine_id]">
+                  <div class="mx-4 mb-3 border border-slate-200 rounded">
+                    <div class="px-3 py-1.5 text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50 border-b border-slate-200">Residents with an active order <span class="tag-demo">DEMO</span> · same records as the Guardian view and the Staff page</div>
+                    <table class="w-full text-xs">
+                      <tbody>
+                        <template x-for="r in t.residents" :key="r.id">
+                          <tr class="border-b border-slate-100 last:border-0">
+                            <td class="px-3 py-1.5 font-medium" x-text="r.name ? r.name + ' · ' + r.display_id : r.display_id"></td>
+                            <td class="px-3 py-1.5 text-slate-500" x-text="'Room ' + r.room"></td>
+                            <td class="px-3 py-1.5 mono" x-text="r.dose_text"></td>
+                            <td class="px-3 py-1.5 text-right">
+                              <template x-if="r.guardian_story"><a :href="'/guardian?resident=' + r.id" class="text-blue-600 hover:underline">Guardian view ↗</a></template>
+                            </td>
+                          </tr>
+                        </template>
+                      </tbody>
+                    </table>
+                  </div>
+                </template>
+
+                <!-- Invoice line -->
+                <template x-if="t.invoiced && openInv[t.medicine_id]">
+                  <div class="mx-4 mb-3 border border-slate-200 rounded text-xs">
+                    <div class="px-3 py-1.5 text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50 border-b border-slate-200"><span x-text="t.invoiced.sources.length > 1 ? t.invoiced.sources.length + ' invoice lines' : 'Invoice line'"></span> <span class="tag-demo">DEMO</span> · illustrative, from the Staff or Facility page</div>
+                    <template x-for="src in t.invoiced.sources" :key="src.line_id">
+                      <div class="px-3 py-2 grid grid-cols-2 gap-x-6 gap-y-1 border-b border-slate-100 last:border-0">
+                        <div><span class="text-slate-500">Invoice</span> <span class="mono" x-text="src.invoice_no"></span> · <span x-text="src.date"></span> <span class="text-slate-400" x-text="src.source === 'manual' ? '(entered manually)' : ''"></span></div>
+                        <div><span class="text-slate-500">Supplier</span> <span x-text="src.supplier"></span></div>
+                        <div><span class="text-slate-500">Item</span> <span x-text="t.name + ' ' + t.strength + ', ' + t.pack"></span> · NDC <span class="mono" x-text="t.ndc_display"></span></div>
+                        <div><span class="text-slate-500">Line</span> <span class="mono" x-text="src.qty + ' × ' + usd(src.unit_price) + ' = ' + usd(src.total)"></span></div>
+                      </div>
+                    </template>
+                    <div x-show="t.invoiced.sources.length > 1" class="px-3 py-1.5 bg-slate-50 mono">Combined: <span x-text="t.invoiced.qty + ' × ' + usd(t.invoiced.unit_price) + ' avg = ' + usd(t.invoiced.total)"></span></div>
+                  </div>
+                </template>
+
+                <!-- Why -->
+                <ul class="px-4 pb-3 space-y-1 text-xs">
+                  <template x-for="r in t.reasons" :key="r.check">
+                    <li class="flex items-start gap-2">
+                      <span class="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded w-16 text-center flex-shrink-0" :class="'lvl-' + r.level" x-text="r.level"></span>
+                      <span class="text-slate-600" x-text="r.text"></span>
+                    </li>
+                  </template>
+                </ul>
               </article>
             </template>
           </div>
+
+          <div class="mt-4 text-[11px] text-slate-500 space-y-0.5">
+            <div><span class="font-medium">How review works:</span> <span x-text="med.data.thresholds.price"></span>; <span x-text="med.data.thresholds.volume"></span>; <span x-text="med.data.thresholds.related"></span>.</div>
+            <div x-text="med.data.thresholds.priority"></div>
+          </div>
         </div>
       </template>
 
-      <!-- STAFFING (Leo / Dev B). Shows MOCK PBJ until phantom-shift is live. -->
-      <template x-if="selected && activeTab === 'staffing'">
-        <div x-init="loadStaffing()">
-          <div class="mb-4 text-xs pill-yellow inline-block px-2 py-1 rounded">
-            Mock staffing data — Leo's live SHIFT checks (licence collisions, suspended licences, impossible travel) plug in here.
+      <!-- SPENDING · no invoice data for this facility -->
+      <template x-if="selected && activeTab === 'spending' && med.loaded && !(med.data && med.data.tiles && med.data.tiles.length)">
+        <div class="max-w-3xl space-y-4">
+          <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
+            <div class="font-semibold">No invoice data for this facility</div>
+            <div class="text-sm text-slate-600 mt-1">The medicine checks compare a facility's pharmacy invoices with its residents' medication orders and the NADAC price. Invoices are not public, so this needs the facility to share them. Havasu Nursing Center shows the flow with demo invoices.</div>
           </div>
-          <template x-if="staffing">
-            <div class="grid grid-cols-4 gap-4">
-              <div class="bg-white border border-slate-200 rounded-lg p-4">
-                <div class="text-xs text-slate-500 uppercase tracking-wider">Residents / day</div>
-                <div class="text-2xl font-semibold" x-text="staffing.avg_daily_census"></div>
-              </div>
-              <div class="bg-white border border-slate-200 rounded-lg p-4">
-                <div class="text-xs text-slate-500 uppercase tracking-wider">RN hrs / resident / day</div>
-                <div class="text-2xl font-semibold" x-text="staffing.hprd.rn"></div>
-              </div>
-              <div class="bg-white border border-slate-200 rounded-lg p-4">
-                <div class="text-xs text-slate-500 uppercase tracking-wider">Aide hrs / resident / day</div>
-                <div class="text-2xl font-semibold" x-text="staffing.hprd.cna"></div>
-              </div>
-              <div class="bg-white border border-slate-200 rounded-lg p-4">
-                <div class="text-xs text-slate-500 uppercase tracking-wider">Total nurse hrs / resident / day</div>
-                <div class="text-2xl font-semibold" x-text="staffing.hprd.total"></div>
-                <div class="text-xs text-slate-500">CMS 2024 rule target: 3.48</div>
-              </div>
+          <template x-if="selected.az && selected.az.cost_report">
+            <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm text-sm">
+              <div class="text-xs uppercase tracking-wider text-slate-500 mb-1">What the public books show <span class="tag-real">REAL</span></div>
+              <div>FY2024 drug costs: <b class="mono" x-text="usd(selected.az.drugs_per_resident_day)"></b> per resident-day
+                (Arizona median <span class="mono" x-text="usd(az.data?.az_median_drugs_per_resident_day)"></span>).</div>
+              <div x-show="selected.az.related_party_recorded">Paid to related organizations: <b class="mono" x-text="usd(selected.az.related_party_recorded, 0)"></b>
+                vs their own cost <span class="mono" x-text="usd(selected.az.related_party_cost, 0)"></span>. See the Ownership tab.</div>
+              <a :href="'/investigator/cost-report/' + selected.ccn" target="_blank" class="text-xs text-blue-600 hover:underline mt-1 inline-block">This home's FY2024 cost-report figures ↗</a>
             </div>
           </template>
-          <template x-if="shiftSignals.length">
-            <div class="mt-6 space-y-3">
-              <template x-for="c in shiftSignals" :key="c.signal_id">
-                <article class="bg-white border border-slate-200 rounded-lg p-4">
-                  <div class="flex gap-3 items-start">
-                    <span class="w-2 h-2 mt-2 rounded-full flex-shrink-0" :class="'dot-' + c.severity"></span>
-                    <div class="flex-1">
-                      <div class="font-medium" x-text="c.headline"></div>
-                      <div class="text-sm text-slate-600" x-text="c.detail || ''"></div>
+        </div>
+      </template>
+
+      <!-- OWNERSHIP (real: CMS Ownership + cost-report related parties) -->
+      <template x-if="selected && activeTab === 'ownership'">
+        <div class="space-y-5 max-w-5xl">
+          <template x-if="own.loading"><div class="text-sm text-slate-400">Loading ownership from CMS…</div></template>
+          <template x-if="own.error"><div class="text-sm text-red-600" x-text="own.error"></div></template>
+          <template x-if="own.data">
+            <div class="space-y-5">
+              <!-- Related-party costs -->
+              <template x-if="own.data.cost_report">
+                <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
+                  <div class="flex items-baseline justify-between gap-3 flex-wrap">
+                    <div class="font-semibold">Related-party costs, FY2024 <span class="tag-real">REAL</span></div>
+                    <span class="text-xs flex gap-3">
+                      <button @click="howOpen = !howOpen" class="text-blue-600 hover:underline" x-text="howOpen ? 'Hide how we got this' : 'How we got this'"></button>
+                      <a :href="own.data.cost_report.source_url" target="_blank" class="text-blue-600 hover:underline">This home's cost-report figures ↗</a>
+                    </span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-3">
+                    <div><div class="text-xs text-slate-500">Recorded by the facility</div><div class="text-xl font-semibold mono" x-text="usd(own.data.cost_report.total_recorded, 0)"></div></div>
+                    <div><div class="text-xs text-slate-500">Related organizations' own cost</div><div class="text-xl font-semibold mono" x-text="usd(own.data.cost_report.total_related_org_cost, 0)"></div></div>
+                    <div><div class="text-xs text-slate-500">Difference (net)</div><div class="text-xl font-semibold mono" x-text="usd(own.data.cost_report.net_above_cost, 0)"></div></div>
+                  </div>
+                  <div class="text-xs text-slate-500 mt-2" x-text="own.data.cost_report.note"></div>
+                  <!-- How we got this -->
+                  <div x-show="howOpen" class="mt-4 border border-slate-200 rounded-lg bg-slate-50 p-4 text-sm space-y-3">
+                    <div class="font-semibold">How we got this</div>
+                    <ol class="list-decimal pl-5 space-y-1 text-slate-700">
+                      <li>Every nursing home that bills Medicare files a yearly cost report with CMS (<span x-text="own.data.cost_report.form"></span>). CMS publishes them as the HCRIS files.</li>
+                      <li>We took <b x-text="own.data.name"></b>'s FY2024 report (report number <span class="mono" x-text="own.data.cost_report.report_number"></span>, <span x-text="own.data.cost_report.fy"></span>) from the FY2024 file.</li>
+                      <li>On <b>Worksheet A-8-1</b> the home itself lists what it paid companies that share its ownership, next to what those companies actually spent. Medicare only allows the companies' own cost, so the difference is taken out on the form.</li>
+                      <li>The figures below are copied straight from that worksheet. Nothing is estimated.</li>
+                    </ol>
+                    <table class="w-full text-xs bg-white border border-slate-200 rounded">
+                      <thead class="text-slate-500 bg-slate-50"><tr>
+                        <th class="text-left px-2 py-1.5">Worksheet line</th><th class="text-left">What it was for</th>
+                        <th class="text-right">What the home recorded</th><th class="text-right">What the related company spent</th>
+                        <th class="text-right pr-2">Difference</th></tr></thead>
+                      <tbody>
+                        <template x-for="l in own.data.cost_report.lines" :key="'h' + l.line + l.item">
+                          <tr class="border-t border-slate-100">
+                            <td class="px-2 py-1 mono" x-text="l.line"></td>
+                            <td><span x-text="l.item"></span> <span class="text-slate-400" x-text="'· ' + l.cost_centre"></span></td>
+                            <td class="text-right mono" x-text="usd(l.recorded, 0)"></td>
+                            <td class="text-right mono" x-text="usd(l.related_org_cost, 0)"></td>
+                            <td class="text-right mono pr-2" x-text="l.above_cost == null ? '—' : (l.above_cost > 0 ? '+' : '') + usd(l.above_cost, 0)"></td>
+                          </tr>
+                        </template>
+                      </tbody>
+                    </table>
+                    <div class="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1">
+                      <a :href="own.data.cost_report.source_url" target="_blank" class="text-blue-600 hover:underline">This home's figures, readable in the browser ↗</a>
+                      <span>Raw file: <a :href="own.data.cost_report.raw_zip_url" class="text-slate-500 underline">CMS HCRIS FY2024 SNF file (ZIP download)</a></span>
                     </div>
                   </div>
-                  <!-- Chain footer: same four states the SPEND cards show. -->
-                  <div class="mt-3 pt-3 border-t border-slate-100 text-xs">
-                    <template x-if="!c.chain_commit && !c._committing">
-                      <div class="flex items-center gap-3">
-                        <span class="text-slate-400">awaiting auto-anchor by <span class="font-medium text-slate-600">verity_service</span></span>
-                      </div>
-                    </template>
-                    <template x-if="!c.chain_commit && c._committing">
-                      <div class="pulse text-slate-500">verity_service signing &amp; broadcasting…</div>
-                    </template>
-                    <template x-if="c.chain_commit && !c.chain_commit.block_number">
-                      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span class="pill-yellow px-2 py-0.5 rounded font-medium pulse">⏳ pending</span>
-                        <span class="text-slate-500">signer <span class="font-medium text-slate-700" x-text="c.chain_commit.signer_role || 'facility'"></span></span>
-                        <span class="mono text-slate-400" x-text="shortHash(c.chain_commit.tx_hash)"></span>
-                        <template x-if="c.chain_commit.explorer_url">
-                          <a :href="c.chain_commit.explorer_url" target="_blank" class="text-blue-600 hover:underline">Basescan ↗</a>
-                        </template>
-                      </div>
-                    </template>
-                    <template x-if="c.chain_commit && c.chain_commit.block_number">
-                      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span class="pill-green px-2 py-0.5 rounded font-medium">✓ on-chain</span>
-                        <span class="text-slate-500">signed by <span class="font-medium text-slate-700" x-text="c.chain_commit.signer_role || 'facility'"></span></span>
-                        <span class="text-slate-500">block <span class="font-medium text-slate-700" x-text="c.chain_commit.block_number"></span></span>
-                        <span class="mono text-slate-400" x-text="shortHash(c.chain_commit.tx_hash)"></span>
-                        <template x-if="c.chain_commit.explorer_url">
-                          <a :href="c.chain_commit.explorer_url" target="_blank" class="text-blue-600 hover:underline">Basescan ↗</a>
-                        </template>
-                        <button @click="verifyCard(c)"
-                                class="ml-auto text-slate-600 hover:text-slate-900 border border-slate-200 rounded px-2 py-1">re-verify</button>
-                      </div>
-                    </template>
-                    <template x-if="c.chain_commit && c.chain_commit.claim_hash">
-                      <div class="mt-1 text-slate-400">
-                        claim hash <span class="mono" x-text="shortHash(c.chain_commit.claim_hash)"></span>
+                  <table class="w-full text-sm mt-3">
+                    <thead class="text-xs text-slate-500"><tr><th class="text-left py-1">Cost line (Worksheet A-8-1 Part A)</th><th class="text-right">Recorded</th><th class="text-right">Related org's cost</th><th class="text-right">Difference</th></tr></thead>
+                    <tbody>
+                      <template x-for="l in own.data.cost_report.lines" :key="l.item + l.cost_centre">
+                        <tr class="border-t border-slate-100">
+                          <td class="py-1.5"><span x-text="l.item"></span>
+                            <span x-show="l.related_org" class="text-xs text-slate-500" x-text="' · ' + l.related_org"></span>
+                            <div class="text-[11px] text-slate-400" x-text="l.cost_centre"></div></td>
+                          <td class="text-right mono" x-text="usd(l.recorded, 0)"></td>
+                          <td class="text-right mono" x-text="usd(l.related_org_cost, 0)"></td>
+                          <td class="text-right mono" :class="(l.above_cost || 0) > 0 ? 'text-amber-700 font-medium' : 'text-slate-500'"
+                              x-text="l.above_cost == null ? '—' : ((l.above_cost > 0 ? '+' : '') + usd(l.above_cost, 0) + (l.markup_pct != null && l.above_cost > 0 ? ' (+' + l.markup_pct + '%)' : ''))"></td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+              </template>
+
+              <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                <!-- Related organizations (cost report Part B) -->
+                <template x-if="own.data.cost_report">
+                  <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
+                    <div class="font-semibold">Related organizations named in the cost report <span class="tag-real">REAL</span></div>
+                    <div class="text-xs text-slate-500 mb-2">Worksheet A-8-1 Part B: organizations that share ownership or control with the facility.</div>
+                    <template x-for="p in own.data.cost_report.related_parties" :key="p.related_org">
+                      <div class="py-2 border-t border-slate-100 text-sm">
+                        <div class="flex items-center gap-2 flex-wrap"><b x-text="p.related_org"></b>
+                          <span class="text-xs text-slate-500" x-text="p.business_type"></span>
+                          <span x-show="!p.org_in_cms_ownership" class="text-[11px] bg-slate-100 text-slate-600 rounded px-1.5">not listed in CMS ownership data</span></div>
+                        <div class="text-xs text-slate-500" x-text="'Linked owner: ' + p.linked_owner"></div>
                       </div>
                     </template>
                   </div>
-                </article>
-              </template>
+                </template>
+                <!-- CMS owners -->
+                <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
+                  <div class="font-semibold">Owners and managers on file with CMS <span class="tag-real">REAL</span></div>
+                  <div class="text-xs text-slate-500 mb-2"><span x-text="own.data.owners.length"></span> entries · chain <b x-text="own.data.chain || '—'"></b><span x-show="own.data.chain_facilities" x-text="' (' + own.data.chain_facilities + ' facilities nationally)'"></span> ·
+                    <a :href="own.data.links.owner_records" target="_blank" class="text-blue-600 hover:underline">this home's ownership records ↗</a> ·
+                    <a :href="own.data.links.care_compare" target="_blank" class="text-blue-600 hover:underline">Care Compare ↗</a></div>
+                  <template x-for="(o, i) in own.data.owners" :key="i">
+                    <div class="py-1.5 border-t border-slate-100 text-sm">
+                      <div><b x-text="o.name"></b> <span class="text-xs text-slate-400" x-text="o.type"></span></div>
+                      <div class="text-xs text-slate-500" x-text="o.role + (o.percentage && o.percentage !== 'NOT APPLICABLE' ? ' · ' + o.percentage : '') + ' · ' + (o.since || '')"></div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+              <div class="text-xs text-slate-400">Owner names are shown exactly as published by CMS. A related-party arrangement is legal and must be disclosed; the numbers above are the facility's own disclosure.</div>
             </div>
           </template>
         </div>
       </template>
-
       <!-- GUARDIAN REPORTS: disputes + missed care from the guardian timeline -->
       <template x-if="selected && activeTab === 'guardian reports'">
-        <div x-init="loadGuardianReports()">
+        <div x-init="loadGuardianReports()" x-effect="selected; loadGuardianReports()">
           <div class="text-sm text-slate-600 mb-4">
             Families verify daily care on the guardian timeline. Anything they dispute, or that was scheduled but never photo-verified, lands here.
+            <div class="mt-2 text-xs"><span class="tag-demo">DEMO</span> Residents, families and care events are synthetic, shown on a real facility to demonstrate the flow. They are not a finding about the facility.</div>
           </div>
           <template x-if="!guardianReports.length">
             <div class="text-slate-400">No guardian reports for this facility.</div>
@@ -408,7 +631,8 @@
                         :class="{dispute:'pill-red', delayed:'pill-red', verified_late:'pill-yellow'}[r.kind] || 'pill-yellow'"
                         x-text="{dispute:'disputed by family', delayed:'delayed', verified_late:'verified · late'}[r.kind] || r.kind"></span>
                   <span class="font-medium" x-text="r.title"></span>
-                  <span class="text-xs text-slate-500 ml-auto" x-text="r.resident + ' · ' + r.time"></span>
+                  <span x-show="r.demo" class="tag-demo">DEMO</span>
+                  <span class="text-xs text-slate-500 ml-auto" x-text="r.resident + ' (demo resident) · ' + r.time"></span>
                 </div>
                 <div class="text-sm text-slate-600 mt-1" x-text="r.detail"></div>
               </div>
@@ -417,90 +641,10 @@
         </div>
       </template>
 
-      <template x-if="selected && activeTab === 'proof of service'">
-        <div class="space-y-6">
-          <!-- Investigator view is read-only. Staff upload deliveries at /staff;
-               facility operators upload inventory snapshots at /facility. -->
-          <div class="bg-white border border-slate-200 rounded-lg p-4 text-xs text-slate-600 flex items-start gap-3">
-            <span class="text-base">🧾</span>
-            <div>
-              Read-only view of service-delivery proofs for this facility. Staff members anchor these at <a href="/staff" class="text-blue-600 underline">/staff</a> when they deliver a meal, medication, or visit.
-            </div>
-          </div>
-
-          <!-- Proof cards -->
-          <template x-if="pos.loading">
-            <div class="text-slate-500">Loading deliveries…</div>
-          </template>
-          <template x-if="!pos.loading && pos.deliveries.length === 0">
-            <div class="text-slate-500">No delivery proofs for this facility yet. Submit one above.</div>
-          </template>
-
-          <div class="grid grid-cols-2 gap-4" x-show="pos.deliveries.length">
-            <template x-for="d in pos.deliveries" :key="d.tx_hash">
-              <article class="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
-                <div class="bg-slate-50 aspect-video flex items-center justify-center">
-                  <template x-if="d.image_url && d.pin_mode === 'pinata'">
-                    <img :src="d.image_url" :alt="d.service_type"
-                         class="max-h-full max-w-full object-contain">
-                  </template>
-                  <template x-if="d.pin_mode !== 'pinata'">
-                    <div class="text-center text-slate-400 text-xs p-4">
-                      <div class="mono mb-1" x-text="d.image_cid"></div>
-                      <div>(mock CID — Pinata JWT not set)</div>
-                    </div>
-                  </template>
-                </div>
-                <div class="p-4 space-y-2">
-                  <div class="flex items-center justify-between">
-                    <div class="text-sm font-semibold capitalize" x-text="d.service_type.replace(/_/g,' ')"></div>
-                    <div class="text-xs text-slate-500" x-text="new Date(d.delivered_at).toLocaleString()"></div>
-                  </div>
-                  <template x-if="d.service_detail">
-                    <div class="text-sm text-slate-600" x-text="d.service_detail"></div>
-                  </template>
-                  <div class="text-xs text-slate-500">
-                    patient <span class="mono text-slate-700" x-text="d.patient_pseudonym"></span>
-                    · staff <span class="mono text-slate-700" x-text="d.staff_pseudonym"></span>
-                  </div>
-
-                  <!-- Chain row -->
-                  <div class="pt-2 mt-2 border-t border-slate-100 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                    <template x-if="d.block_number">
-                      <span class="pill-green px-2 py-0.5 rounded font-medium">✓ on-chain</span>
-                    </template>
-                    <template x-if="!d.block_number">
-                      <span class="pill-yellow px-2 py-0.5 rounded font-medium pulse">⏳ pending</span>
-                    </template>
-                    <span class="text-slate-500">signer <span class="font-medium text-slate-700" x-text="d.signer_role || 'staff'"></span></span>
-                    <template x-if="d.block_number && d.block_number !== 'mock'">
-                      <span class="text-slate-500">block <span class="font-medium text-slate-700" x-text="d.block_number"></span></span>
-                    </template>
-                    <span class="mono text-slate-400" x-text="shortHash(d.tx_hash)"></span>
-                    <template x-if="d.explorer_url">
-                      <a :href="d.explorer_url" target="_blank" class="text-blue-600 hover:underline">Basescan ↗</a>
-                    </template>
-                  </div>
-                  <div class="text-xs text-slate-400 flex flex-wrap gap-x-3">
-                    <span>claim hash <span class="mono" x-text="shortHash(d.claim_hash)"></span></span>
-                    <template x-if="d.metadata_url && d.pin_mode === 'pinata'">
-                      <a :href="d.metadata_url" target="_blank" class="text-blue-600 hover:underline">metadata on IPFS ↗</a>
-                    </template>
-                    <template x-if="d.image_url && d.pin_mode === 'pinata'">
-                      <a :href="d.image_url" target="_blank" class="text-blue-600 hover:underline">image on IPFS ↗</a>
-                    </template>
-                  </div>
-                </div>
-              </article>
-            </template>
-          </div>
-        </div>
-      </template>
-
       <template x-if="selected && activeTab === 'case file'">
         <div class="space-y-5"
-             x-init="loadSnapshotCards(); loadDrugDisparity(); loadGuardianReports(); loadCaseFileHistory()">
-          <template x-if="drug.loading || caseFileLoading">
+             x-init="loadCaseFileHistory(); if (!own.data) loadOwnership()">
+          <template x-if="caseFileLoading">
             <div class="flex items-center gap-2 text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded px-3 py-2">
               <svg class="animate-spin h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none">
                 <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/>
@@ -512,7 +656,7 @@
           <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
             <div class="flex items-start justify-between gap-4">
               <div>
-                <div class="text-xs tracking-wider uppercase text-slate-500">MFCU Referral Packet</div>
+                <div class="text-xs tracking-wider uppercase text-slate-500">Referral packet (for a Medicaid Fraud Control Unit)</div>
                 <div class="text-xl font-semibold mt-1" x-text="selected.name"></div>
                 <div class="text-xs text-slate-500 mt-1">
                   CCN <span x-text="selected.ccn"></span> · <span x-text="selected.state"></span> ·
@@ -521,7 +665,7 @@
               </div>
               <div class="flex gap-2">
                 <template x-if="!caseFile.anchor || !caseFile.anchor.block_number">
-                  <button @click="generateCaseFile()" :disabled="caseFile.building"
+                  <button data-chain-write @click="generateCaseFile()" :disabled="caseFile.building"
                           class="bg-slate-900 text-white rounded px-3 py-1.5 text-sm font-medium hover:bg-slate-700 disabled:bg-slate-400">
                     <span x-text="caseFile.building ? 'signing & anchoring…' : 'Sign & anchor packet'"></span>
                   </button>
@@ -543,34 +687,22 @@
 
             <div class="mt-4 grid grid-cols-4 gap-4 text-sm">
               <div>
-                <div class="text-xs text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                  inventory anchors
-                  <span class="info-dot" data-tip="How many monthly inventory snapshots the facility operator has uploaded and signed on-chain. Each snapshot = one pharmacy invoice + cabinet count, hashed and committed to Base Sepolia by the facility's own wallet. The number below each is 'on-chain (facility)' — meaning the facility can't deny they signed it.">ⓘ</span>
-                </div>
-                <div class="text-2xl font-semibold" x-text="snapshotCards.length"></div>
-                <div class="text-xs text-slate-500" x-text="snapshotCards.filter(s => s.block_number && !s.mocked).length + ' on-chain (facility)'"></div>
+                <div class="text-xs text-slate-500 uppercase tracking-wider">Medicine review <span class="tag-demo">DEMO</span></div>
+                <div class="text-2xl font-semibold" x-text="med.data?.roll_up ? med.data.roll_up.review : '—'"></div>
+                <div class="text-xs text-slate-500" x-text="med.data?.roll_up ? (monthName(med.data.period) + ': ' + usd(Math.abs(med.data.roll_up.difference)) + (med.data.roll_up.difference >= 0 ? ' more' : ' less') + ' than NADAC') : 'no invoice data'"></div>
               </div>
               <div>
-                <div class="text-xs text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                  phantom spend
-                  <span class="info-dot" data-tip="Estimated dollar amount this facility is overbilling Medicaid per month, summed across all drugs. Combines two numbers: excess spend (vials billed beyond clinical demand × unit price) and markup overpayment ((unit_price − NADAC) × qty). Red tile count = drugs where both signals fire; yellow = one signal fires.">ⓘ</span>
-                </div>
-                <div class="text-2xl font-semibold" x-text="drug.data?.roll_up ? ('$' + (drug.data.roll_up.combined_phantom_spend || 0).toLocaleString('en-US',{maximumFractionDigits:0})) : '—'"></div>
-                <div class="text-xs text-slate-500" x-text="drug.data?.roll_up ? ((drug.data?.tiles || []).filter(t => t.severity === 'red').length + ' red · ' + (drug.data?.tiles || []).filter(t => t.severity === 'yellow').length + ' yellow') : 'no snapshot yet'"></div>
+                <div class="text-xs text-slate-500 uppercase tracking-wider">Related-party costs <span class="tag-real">REAL</span></div>
+                <div class="text-2xl font-semibold" x-text="selected.az?.related_party_above_cost != null ? usd(selected.az.related_party_above_cost, 0) : '—'"></div>
+                <div class="text-xs text-slate-500" x-text="selected.az?.related_party_recorded ? ('net above related orgs\' cost, FY2024') : 'no cost report'"></div>
               </div>
               <div>
-                <div class="text-xs text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                  guardian flags
-                  <span class="info-dot" data-tip="Issues raised by residents' families via the guardian app. 'disputed' = family actively challenged a care event ('Dad says he didn't get his insulin'). 'delayed' = care task missed its clinical time window (e.g. meal served >20min late, med given >10min late). Both hit the investigator's desk through /care/reports.">ⓘ</span>
-                </div>
+                <div class="text-xs text-slate-500 uppercase tracking-wider">Guardian reports <span class="tag-demo">DEMO</span></div>
                 <div class="text-2xl font-semibold" x-text="guardianReports.length"></div>
-                <div class="text-xs text-slate-500" x-text="guardianReports.filter(r => (r.kind||'')==='dispute').length + ' disputed · ' + guardianReports.filter(r => (r.kind||'')==='delayed').length + ' delayed'"></div>
+                <div class="text-xs text-slate-500" x-text="guardianReports.filter(r => (r.kind||'')==='dispute').length + ' disputed · ' + guardianReports.filter(r => (r.kind||'')==='delayed').length + ' not verified'"></div>
               </div>
               <div>
-                <div class="text-xs text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                  prior sign-offs
-                  <span class="info-dot" data-tip="How many times an MFCU investigator has previously reviewed this facility and signed a case-file envelope on-chain (claim_type=3, verity_service wallet). Each sign-off is a cryptographic proof that someone looked at the evidence on a specific date. The audit timeline below shows every one with its Basescan link.">ⓘ</span>
-                </div>
+                <div class="text-xs text-slate-500 uppercase tracking-wider">Prior sign-offs</div>
                 <div class="text-2xl font-semibold" x-text="caseFileHistory.length"></div>
                 <div class="text-xs text-slate-500" x-text="caseFileHistory.length ? ('last ' + relativeTime(caseFileHistory[0].committed_at)) : 'first review'"></div>
               </div>
@@ -628,59 +760,30 @@
           <!-- Human-readable packet body for the printed PDF -->
           <template x-if="caseFile.envelope">
             <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm space-y-4 text-sm">
-              <div>
-                <div class="text-xs tracking-wider uppercase text-slate-500 mb-2">SPEND evidence</div>
-                <template x-if="!(spend.signals || []).length">
-                  <div class="text-slate-400 text-xs">No SPEND signals.</div>
-                </template>
-                <ul class="list-disc pl-5 space-y-1">
-                  <template x-for="c in (spend.signals || [])" :key="c.signal_id">
-                    <li>
-                      <span class="font-medium" x-text="c.signal_type.replace(/_/g,' ')"></span>
-                      — <span class="text-slate-600" x-text="c.headline"></span>
-                      <template x-if="c.chain_commit?.explorer_url">
-                        <a :href="c.chain_commit.explorer_url" target="_blank" class="text-blue-600 hover:underline text-xs ml-1">tx ↗</a>
-                      </template>
-                    </li>
-                  </template>
-                </ul>
-              </div>
-              <template x-if="shiftSignals.length">
+              <template x-for="(sec, si) in caseFile.envelope.body.sections" :key="si">
                 <div>
-                  <div class="text-xs tracking-wider uppercase text-slate-500 mb-2">SHIFT evidence</div>
-                  <ul class="list-disc pl-5 space-y-1">
-                    <template x-for="c in shiftSignals" :key="c.signal_id">
-                      <li><span class="text-slate-600" x-text="c.headline"></span></li>
-                    </template>
+                  <div class="text-xs tracking-wider uppercase text-slate-500 mb-1 flex items-center gap-2">
+                    <span x-text="sec.title"></span>
+                    <span :class="sec.data_kind === 'real' ? 'tag-real' : 'tag-demo'" x-text="sec.data_kind === 'real' ? 'REAL' : 'DEMO'"></span>
+                  </div>
+                  <ul class="list-disc pl-5 space-y-0.5">
+                    <template x-for="(it, ii) in sec.items" :key="ii"><li class="text-slate-700" x-text="it"></li></template>
                   </ul>
-                </div>
-              </template>
-              <template x-if="pos.deliveries.length">
-                <div>
-                  <div class="text-xs tracking-wider uppercase text-slate-500 mb-2">Delivery proofs (last <span x-text="Math.min(pos.deliveries.length, 5)"></span>)</div>
-                  <ul class="list-disc pl-5 space-y-1">
-                    <template x-for="d in pos.deliveries.slice(0, 5)" :key="d.tx_hash">
-                      <li>
-                        <span class="capitalize" x-text="d.service_type.replace(/_/g,' ')"></span>
-                        — <span class="text-slate-600" x-text="(d.service_detail || '') + ' · patient ' + d.patient_pseudonym"></span>
-                        <template x-if="d.explorer_url">
-                          <a :href="d.explorer_url" target="_blank" class="text-blue-600 hover:underline text-xs ml-1">tx ↗</a>
-                        </template>
-                      </li>
-                    </template>
-                  </ul>
+                  <div class="text-xs flex flex-wrap gap-x-3">
+                    <template x-if="sec.source_url"><a :href="sec.source_url" target="_blank" class="text-blue-600 hover:underline" x-text="(sec.source || 'source') + ' ↗'"></a></template>
+                    <template x-for="(lk, li) in (sec.links || [])" :key="li"><a :href="lk.url" target="_blank" class="text-blue-600 hover:underline" x-text="lk.label + ' ↗'"></a></template>
+                  </div>
                 </div>
               </template>
             </div>
           </template>
-
           <template x-if="caseFile.error">
             <div class="text-red-600 text-sm" x-text="caseFile.error"></div>
           </template>
 
           <template x-if="!caseFile.envelope && !caseFile.building">
             <div class="text-slate-500 text-sm">
-              Click <span class="font-medium">Sign &amp; anchor packet</span> to build the referral envelope for this facility. The dashboard aggregates SPEND + SHIFT + Proof-of-Service evidence, ed25519-signs it with the Verity Care key, hashes the envelope, and commits that hash on-chain under the <code class="mono">verity_service</code> signer (claim type 3 — CASEFILE). The printed PDF carries both the signature and the on-chain receipt.
+              Click <span class="font-medium">Sign &amp; anchor packet</span> to build the referral packet: the real CMS facts and cost-report related-party costs, plus the demo medicine checks, guardian reports and staff check-ins, each section tagged REAL or DEMO. The packet is ed25519-signed with the Verity Care key, and its hash is recorded on-chain (claim type 3, <code class="mono">verity_service</code> signer). The printed PDF carries the signature and the on-chain receipt.
             </div>
           </template>
 
@@ -734,570 +837,304 @@
           </div>
         </div>
       </template>
+      </div>
+      </template>
     </section>
   </main>
 </div>
 
 <script>
 function dashboard() {
+  const params = new URLSearchParams(location.search);
   return {
-    tabs: ['spending', 'guardian reports', 'case file'],
-    // Per-facility tab overrides. Default to the 3-tab demo layout for every
-    // facility; other facilities don't need staffing or proof-of-service
-    // tabs either (neither has data).
-    tabsByFacility: {},
+    view: 'overview',            // 'overview' | 'cases' | 'facility'
     activeTab: (() => {
-      const h = (typeof location !== 'undefined' ? location.hash : '').replace(/^#tab=/,'').replace(/%20/g,' ');
-      const ok = ['spending','staffing','proof of service','guardian reports','case file'];
-      return ok.includes(h) ? h : 'spending';
+      const h = (location.hash || '').replace(/^#tab=/, '').replace(/%20/g, ' ');
+      return ['spending', 'ownership', 'guardian reports', 'case file'].includes(h) ? h : 'spending';
     })(),
-    staffing: null,
-    shiftSignals: [],
-    guardianReports: [],
-    caseFile: {
-      envelope: null,   // { content_sha256, signature_b64, pubkey_b64, body }
-      anchor: null,     // { tx_hash, block_number, explorer_url, signer_role, claim_hash, ... }
-      building: false,
-      error: null,
-    },
-    caseFileHistory: [],   // newest-first list of past CASEFILE commits for this facility
-    caseFileLoading: false,
-    facilities: [],
-    selected: null,
-    spend: { signals: [] },
-    loadingSpend: false,
-    drug: { data: null, loading: false },
-    snapshotCards: [],      // one card per inventory snapshot on-chain (photo + supplier + tx)
     chain: { ok: false, chain: '?', mock: true },
-    aggregate_severity: null,
-    batchCommitting: false,
-    batchProgress: '',
-    _pollers: {},        // { tx_hash: intervalId } — global map
-    pos: {
-      form: { patient_pseudonym: '', staff_pseudonym: '', service_type: '', service_detail: '' },
-      deliveries: [],
-      loading: false,
-      uploading: false,
-      error: null,
-    },
+    known: [],                   // data/facilities.json (demo facility + cited cases)
+    az: { data: null, loading: false, q: '', filter: '', sort: 'name', dir: 1 },
+    azCols: [
+      { key: 'name', label: 'Facility' }, { key: 'beds', label: 'Beds', num: true },
+      { key: 'avg_residents', label: 'Residents/day', num: true }, { key: 'overall_rating', label: 'Overall', num: true },
+      { key: 'health_rating', label: 'Inspections', num: true }, { key: 'deficiencies', label: 'Citations, latest survey', num: true },
+      { key: 'fines_total', label: 'Fines', num: true }, { key: 'owner', label: 'Owner / chain' },
+      { key: 'related_party_above_cost', label: 'Related-party above cost', num: true },
+      { key: 'drugs_per_resident_day', label: 'Drugs $/resident-day', num: true },
+    ],
+    azFilters: [
+      { id: 'fines', label: 'Has fines' }, { id: 'rp', label: 'Related-party costs above cost' },
+      { id: 'low', label: '1–2★ inspections' }, { id: 'demo', label: 'Demo data' },
+    ],
+    recent: [],
+    selected: null,
+    med: { data: null, loaded: false },
+    openRes: {}, openInv: {},
+    own: { data: null, loading: false, error: null },
+    howOpen: false,
+    guardianReports: [],
+    deliveries: [],
+    caseFile: { envelope: null, anchor: null, building: false, error: null },
+    caseFileHistory: [],
+    caseFileLoading: false,
+    _pollers: {},
 
     async init() {
       try {
         const h = await fetch('/chain/health').then(r => r.json());
         this.chain = { ok: !!h.ok, chain: h.chain || '?', mock: !!h.mock };
       } catch (_) {}
-      try {
-        this.facilities = await fetch('/facilities').then(r => r.json());
-        const preferred = this.facilities.find(f => f.id === 'mi-casa-life-care-az')
-                        || this.facilities[0];
-        if (preferred) this.select(preferred);
-      } catch (e) { console.error(e); }
-      // When the investigator tab regains focus after a /facility upload in
-      // another tab, pull fresh snapshots + disparity + case-file history so
-      // the demo doesn't require a manual refresh.
+      try { this.known = await fetch('/facilities').then(r => r.json()); } catch (_) {}
+      await this.loadAz();
+      const want = params.get('facility');
+      if (want) {
+        const r = (this.az.data?.rows || []).find(x => x.id === want || x.ccn === want);
+        if (r) await this.openFacility(r);
+      } else if (params.get('view') === 'cases') this.view = 'cases';
+      // Fresh data when the tab regains focus (e.g. after loading an invoice in the Facility dashboard).
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState !== 'visible' || !this.selected) return;
-        this.loadSnapshotCards();
-        this.loadDrugDisparity();
-        this.loadCaseFileHistory();
+        if (document.visibilityState === 'visible' && this.view === 'facility') { this.loadMedicines(); this.loadCaseFileHistory(); }
       });
+      setInterval(() => { if (this.view === 'facility' && this.activeTab === 'spending') this.loadMedicines(); }, 10000);
     },
 
-    async loadDrugDisparity() {
-      if (!this.selected) return;
-      this.drug.loading = true;
+    // ---------------- views
+    url() {
+      const q = this.view === 'facility' && this.selected ? '?facility=' + encodeURIComponent(this.selected.id)
+              : this.view === 'cases' ? '?view=cases' : '';
+      history.replaceState(null, '', location.pathname + q + (this.view === 'facility' ? '#tab=' + this.activeTab : ''));
+    },
+    showOverview() { this.view = 'overview'; this.url(); },
+    showCases() { this.view = 'cases'; this.url(); },
+    setTab(t) { this.activeTab = t; this.url(); },
+    knownCases() { return this.known.filter(f => f.citation && f.public_record); },
+    demoRows() { return (this.az.data?.rows || []).filter(r => r.has_demo_data); },
+
+    async loadAz(force) {
+      this.az.loading = true;
       try {
-        const id = this.selected.id;
-        const r = await fetch('/investigator/drug-disparity/' + encodeURIComponent(id) + '?_=' + Date.now(), {cache: 'no-store'});
-        const j = r.ok ? await r.json() : null;
-        if (this.selected?.id === id) this.drug = { data: j, loading: false };
-      } catch(_) { this.drug = { data: null, loading: false }; }
+        const d = await fetch('/investigator/az' + (force ? '?refresh_now=true' : '')).then(r => r.json());
+        if (d.rows) this.az.data = d;
+      } catch (_) {}
+      this.az.loading = false;
+      // A background refresh may still be running: pick up the live result once it lands.
+      if (this.az.data?.refreshing) setTimeout(() => this.loadAz(), 6000);
+    },
+    azMatch(r, f) {
+      if (f === 'fines') return r.fines_total > 0;
+      if (f === 'rp') return r.related_party_above_cost > 0;
+      if (f === 'low') return r.health_rating && r.health_rating <= 2;
+      if (f === 'demo') return r.has_demo_data;
+      return true;
+    },
+    azCount(f) { return (this.az.data?.rows || []).filter(r => this.azMatch(r, f)).length; },
+    azRows() {
+      const q = this.az.q.trim().toLowerCase();
+      const k = this.az.sort, d = this.az.dir;
+      return (this.az.data?.rows || [])
+        .filter(r => this.azMatch(r, this.az.filter))
+        .filter(r => !q || [r.name, r.city, r.owner, r.chain].some(v => (v || '').toLowerCase().includes(q)))
+        .sort((a, b) => {
+          const x = a[k], y = b[k];
+          if (x == null && y == null) return 0;
+          if (x == null) return 1;
+          if (y == null) return -1;
+          return (typeof x === 'string' ? x.localeCompare(y) : x - y) * d;
+        });
+    },
+    sortBy(k) {
+      if (this.az.sort === k) this.az.dir *= -1;
+      else { this.az.sort = k; this.az.dir = (this.azCols.find(c => c.key === k)?.num ? -1 : 1); }
     },
 
-    async loadSnapshotCards() {
-      if (!this.selected) return;
-      try {
-        const id = this.selected.id;
-        const r = await fetch('/facility/inventory?facility_id=' + encodeURIComponent(id) + '&_=' + Date.now(), {cache: 'no-store'});
-        const rows = r.ok ? await r.json() : [];
-        if (this.selected?.id !== id) return;
-        // Force a fresh array reference so Alpine's shallow diff fires.
-        this.snapshotCards = [...rows].sort((a,b) => (a.period||'').localeCompare(b.period||''));
-      } catch(_) { this.snapshotCards = []; }
-    },
-
-    // Auto-refresh SPENDING data every 10s so a fresh /facility upload lands
-    // in the investigator view without manual click. Idempotent — only one
-    // interval alive at a time per app instance.
-    startSpendPoll() {
-      if (this._spendPoll) return;
-      this._spendPoll = setInterval(() => {
-        if (this.activeTab === 'spending' && this.selected) {
-          this.loadSnapshotCards();
-          this.loadDrugDisparity();
-        }
-      }, 10000);
-    },
-
-    visibleTabs() {
-      const id = this.selected?.id;
-      if (id && this.tabsByFacility[id]) return this.tabsByFacility[id];
-      return this.tabs;
-    },
-
-    async loadCaseFileHistory() {
-      // Pull every CASEFILE claim (claim_type=3) ever committed for the
-      // current facility so the UI can render an audit timeline. Backend
-      // reads Postgres → JSONL fallback, so this survives purges cleanly.
-      if (!this.selected) { this.caseFileHistory = []; return; }
-      this.caseFileLoading = true;
-      try {
-        const id = this.selected.id;
-        const r = await fetch('/chain/commits?facility_id=' + encodeURIComponent(id) + '&claim_type=3&_=' + Date.now(), {cache: 'no-store'});
-        const rows = r.ok ? await r.json() : [];
-        if (this.selected?.id !== id) return;
-        this.caseFileHistory = (Array.isArray(rows) ? rows : [])
-          .sort((a,b) => (b.committed_at||'').localeCompare(a.committed_at||''));
-      } catch(_) { this.caseFileHistory = []; }
-      this.caseFileLoading = false;
-    },
-
-    async select(f) {
-      // Clear pollers from the previous facility.
+    async openFacility(r) {
       for (const id of Object.values(this._pollers)) clearInterval(id);
       this._pollers = {};
-
-      this.selected = f;
-      this.spend = { signals: [] };
-      this.drug = { data: null, loading: false };
-      this.snapshotCards = [];
-      this.aggregate_severity = null;
-      this.loadingSpend = true;
-      this.pos.deliveries = [];
-      this.pos.error = null;
+      const k = this.known.find(f => f.ccn === r.ccn) || {};
+      this.selected = { id: r.id, ccn: r.ccn, name: r.name, city: r.city, state: 'AZ', beds: r.beds, az: r,
+                        has_demo_data: r.has_demo_data, citation: k.citation || null };
+      this.recent = [r, ...this.recent.filter(x => x.ccn !== r.ccn)].slice(0, 5);
+      this.view = 'facility';
+      this.med = { data: null, loaded: false };
+      this.openRes = {}; this.openInv = {};
+      this.own = { data: null, loading: false, error: null };
+      this.guardianReports = [];
+      this.deliveries = [];
       this.caseFile = { envelope: null, anchor: null, building: false, error: null };
+      if (!this.visibleTabs().includes(this.activeTab)) this.activeTab = 'spending';
+      this.url();
       this.loadCaseFileHistory();
-      // If the previous facility's tab isn't in the new one's visible set,
-      // fall back to the first visible tab (e.g. Mi Casa hides staffing/PoS).
-      const vt = this.visibleTabs();
-      if (!vt.includes(this.activeTab)) this.activeTab = vt[0];
-      this.loadDeliveries(f.id);
-      // Refresh tab-scoped data explicitly on facility switch. Replaces the
-      // x-effect loops that were firing hundreds of times per second whenever
-      // any of these setters mutated reactive state.
-      this.loadDrugDisparity();
-      this.loadSnapshotCards();
-      this.loadStaffing();
-      this.loadGuardianReports();
-      try {
-        const j = await fetch('/spend/' + f.id).then(r => r.json());
-        j.signals = (j.signals || []).map(c => ({ ...c, _committing: false, _verify: null }));
-        // Show the SPEND verdict card first.
-        j.signals.sort((a, b) => (b.signal_type === 'spend_overall') - (a.signal_type === 'spend_overall'));
-
-        // Rehydrate from chain BEFORE handing the data to Alpine. If we assign
-        // this.spend first and mutate afterward, we'd be writing to the pre-proxy
-        // object references and the UI wouldn't re-render. Enrich, then assign.
-        await Promise.all(j.signals.map(c => this.rehydrateFromChain(c)));
-
-        this.spend = j;
-        // SPEND's contribution to the facility colour comes from the spend_overall card
-        // (red only when all 3 SPEND checks agree), NOT from any single red signal.
-        // Otherwise a rural home with high prices alone (crook-county-wy-rural) turns red.
-        const overall = j.signals.find(c => c.signal_type === 'spend_overall');
-        const sev = overall ? [overall.severity] : j.signals.map(c => c.severity);
-        this.aggregate_severity = sev.includes('red') ? 'red'
-                                : sev.includes('yellow') ? 'yellow'
-                                : sev.length ? 'green' : null;
-
-        // Any card that landed pre-anchored but not yet mined → start polling it.
-        // (Reads from this.spend, i.e. the proxied version, so mutations are reactive.)
-        for (const c of this.spend.signals) {
-          if (c.chain_commit && c.chain_commit.tx_hash && !c.chain_commit.block_number) {
-            this.startPolling(c);
-          }
-        }
-      } catch (e) { console.error(e); }
-      this.loadingSpend = false;
+      this.loadOwnership();
+      if (r.has_demo_data) { this.loadGuardianReports(); this.loadDeliveries(); }
+      await this.loadMedicines();
+    },
+    visibleTabs() {
+      return ['spending', 'ownership', ...(this.selected?.has_demo_data ? ['guardian reports'] : []), 'case file'];
     },
 
-    async rehydrateFromChain(card) {
-      // Skip if the server already attached a chain_commit (e.g. Abhi pre-anchored).
-      if (card.chain_commit) return;
-      try {
-        const claim_hash = await this.canonicalHash(card);
-        const v = await fetch(
-          '/chain/verify/by-hash?claim_type=4&claim_hash=' + encodeURIComponent(claim_hash)
-        ).then(r => r.ok ? r.json() : null);
-        if (!v || !v.count || !v.matches?.length) return;
-
-        // Use the FIRST match (chronological order in the append-only log).
-        // Multiple matches would mean someone re-committed the same card, which is
-        // idempotent on-chain — any of them is equally valid proof.
-        const m = v.matches[0];
-        card.chain_commit = {
-          tx_hash: m.tx_hash,
-          explorer_url: m.explorer_url ?? null,
-          block_number: m.block_number ?? null,
-          committed_at: m.committed_at ?? null,
-          signer_role: m.signer_role ?? 'facility',
-          signer_address: m.signer_address ?? null,
-          mocked: !!m.mocked,
-          claim_hash,
-        };
-
-        // Local log may not have had block_number cached at commit time. Pull a
-        // chain receipt to backfill if this isn't a mock tx.
-        if (!card.chain_commit.block_number && !card.chain_commit.mocked
-            && card.chain_commit.tx_hash) {
-          try {
-            const r = await fetch('/chain/' + card.chain_commit.tx_hash).then(r => r.json());
-            if (r.verified && r.block_number) {
-              card.chain_commit.block_number = r.block_number;
-              card.chain_commit.signer_role = r.signer_role || card.chain_commit.signer_role;
-              card.chain_commit.signer_address = r.signer_address || card.chain_commit.signer_address;
-            }
-          } catch (_) { /* RPC hiccup; poller will retry when startPolling fires */ }
-        }
-        // Mock tx → treat as already-final so the UI shows green immediately.
-        if (card.chain_commit.mocked && !card.chain_commit.block_number) {
-          card.chain_commit.block_number = 'mock';
-        }
-      } catch (_) {
-        // Rehydration is best-effort; a failure just leaves the card as uncommitted.
-      }
-    },
-
-    // ---- SPEND tab helpers (Dev A) ----
-    spendOverall()   { return (this.spend.signals || []).find(c => c.signal_type === 'spend_overall'); },
-    ownershipCard()  { return (this.spend.signals || []).find(c => c.signal_type === 'ownership_overlap'); },
-    invoiceRows()    {
-      const c = (this.spend.signals || []).find(c => c.signal_type === 'ref_price_delta');
-      return c?.evidence?.line_items || [];
-    },
-    money(v) { return v >= 1 ? '$' + v.toFixed(2) : '$' + v.toFixed(4); },
-
-    async loadStaffing() {
+    // ---------------- data per facility
+    async loadMedicines(period) {
       if (!this.selected) return;
       const id = this.selected.id;
-      try { const p = await fetch('/pbj/' + id).then(r => r.ok ? r.json() : null);
-            if (this.selected?.id === id) this.staffing = p; } catch (_) { this.staffing = null; }
+      if (!this.selected.has_demo_data) { this.med = { data: null, loaded: true }; return; }
+      const p = period || this.med.data?.period || '';
       try {
-        const s = await fetch('/shift/' + id).then(r => r.json());
-        const sigs = (s.signals || []).map(c => ({ ...c, _committing: false, _verify: null }));
-        // Rehydrate chain state BEFORE assigning to the proxy — same pattern as SPEND.
-        await Promise.all(sigs.map(c => this.rehydrateFromChain(c)));
-        if (this.selected?.id === id) {
-          this.shiftSignals = sigs;
-          for (const c of this.shiftSignals) {
-            if (c.chain_commit?.tx_hash && !c.chain_commit.block_number) this.startPolling(c);
-          }
-        }
-      } catch (_) { this.shiftSignals = []; }
+        const r = await fetch('/investigator/medicines/' + encodeURIComponent(id) + (p ? '?period=' + p : ''), { cache: 'no-store' });
+        const j = r.ok ? await r.json() : null;
+        if (this.selected?.id === id) this.med = { data: j, loaded: true };
+      } catch (_) { this.med = { data: null, loaded: true }; }
     },
-
+    async loadOwnership() {
+      if (!this.selected) return;
+      const ccn = this.selected.ccn;
+      this.own = { data: null, loading: true, error: null };
+      try {
+        const r = await fetch('/investigator/ownership/' + ccn);
+        const j = await r.json();
+        if (this.selected?.ccn !== ccn) return;
+        this.own = r.ok ? { data: j, loading: false, error: null } : { data: null, loading: false, error: j.detail || 'not available' };
+      } catch (e) { this.own = { data: null, loading: false, error: 'could not load ownership' }; }
+    },
     async loadGuardianReports() {
       if (!this.selected) return;
       const id = this.selected.id;
       try { const r = await fetch('/care/reports?facility_id=' + id).then(r => r.json());
             if (this.selected?.id === id) this.guardianReports = r.reports || []; } catch (_) { this.guardianReports = []; }
     },
-
-    shortHash(h) {
-      if (!h) return '';
-      return h.length > 14 ? h.slice(0, 8) + '…' + h.slice(-6) : h;
+    async loadDeliveries() {
+      if (!this.selected) return;
+      try {
+        const r = await fetch('/deliveries?facility_id=' + encodeURIComponent(this.selected.id));
+        if (r.ok) this.deliveries = await r.json();
+      } catch (_) { this.deliveries = []; }
+    },
+    async loadCaseFileHistory() {
+      if (!this.selected) { this.caseFileHistory = []; return; }
+      this.caseFileLoading = true;
+      try {
+        const id = this.selected.id;
+        const r = await fetch('/chain/commits?facility_id=' + encodeURIComponent(id) + '&claim_type=3&_=' + Date.now(), { cache: 'no-store' });
+        const rows = r.ok ? await r.json() : [];
+        if (this.selected?.id !== id) return;
+        this.caseFileHistory = (Array.isArray(rows) ? rows : []).sort((a, b) => (b.committed_at || '').localeCompare(a.committed_at || ''));
+      } catch (_) { this.caseFileHistory = []; }
+      this.caseFileLoading = false;
     },
 
+    // ---------------- formatting
+    toggle(kind, mid) {
+      const k = kind === 'res' ? 'openRes' : 'openInv';
+      this[k] = { ...this[k], [mid]: !this[k][mid] };
+    },
+    usd(v, dp) {
+      if (v === null || v === undefined || v === '') return '—';
+      const d = dp ?? 2;
+      return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    },
+    plural(unit, n) { return Number(n) === 1 ? unit : unit + 's'; },
+    monthName(p) {
+      if (!p) return '';
+      const [y, m] = p.split('-').map(Number);
+      return new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'short', year: 'numeric' });
+    },
+    fmtDate(d) { if (!d) return '—'; const t = new Date(String(d).slice(0, 10) + 'T12:00'); return isNaN(t) ? d : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); },
+    volumeSentence(t) {
+      const extra = Math.round((t.invoiced.qty - t.needed.packs) * 10) / 10;
+      const u = this.plural(t.pack_unit, Math.abs(extra));
+      if (extra > 0) return extra + ' ' + u + ' MORE than residents need (' + t.volume_ratio + '×)';
+      if (extra < 0) return Math.abs(extra) + ' ' + u + ' FEWER than residents need (' + t.volume_ratio + '×)';
+      return 'Matches what residents need';
+    },
+    shortHash(h) { if (!h) return ''; return h.length > 14 ? h.slice(0, 8) + '…' + h.slice(-6) : h; },
     formatTime(iso) {
       if (!iso) return '';
-      try { return new Date(iso).toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'}); }
-      catch(_) { return iso; }
+      try { return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (_) { return iso; }
     },
-
-    // NEW tag is explicitly opt-in: only rows tagged source='ui' by the
-    // facility operator UI qualify. Seed script rows (source='seed') AND any
-    // legacy rows without a source default to NOT new.
-    isNew(s) {
-      return s?.source === 'ui';
-    },
-
     relativeTime(iso) {
       if (!iso) return '';
       const t = Date.parse(iso); if (!t) return '';
       const delta = (Date.now() - t) / 1000;
-      if (delta < 60)       return 'just now';
-      if (delta < 3600)     return Math.floor(delta/60) + ' min ago';
-      if (delta < 86400)    return Math.floor(delta/3600) + ' hr ago';
-      if (delta < 86400*7)  return Math.floor(delta/86400) + ' day' + (Math.floor(delta/86400)===1?'':'s') + ' ago';
-      if (delta < 86400*60) return Math.floor(delta/86400/7) + ' week' + (Math.floor(delta/86400/7)===1?'':'s') + ' ago';
-      return Math.floor(delta/86400/30) + ' mo ago';
+      if (delta < 60) return 'just now';
+      if (delta < 3600) return Math.floor(delta / 60) + ' min ago';
+      if (delta < 86400) return Math.floor(delta / 3600) + ' hr ago';
+      if (delta < 86400 * 7) return Math.floor(delta / 86400) + ' day' + (Math.floor(delta / 86400) === 1 ? '' : 's') + ' ago';
+      if (delta < 86400 * 60) return Math.floor(delta / 86400 / 7) + ' week' + (Math.floor(delta / 86400 / 7) === 1 ? '' : 's') + ' ago';
+      return Math.floor(delta / 86400 / 30) + ' mo ago';
     },
 
-    async canonicalHash(card) {
-      const clean = Object.fromEntries(
-        Object.entries(card).filter(([k]) => !k.startsWith('_') && k !== 'chain_commit')
-      );
-      const canon = JSON.stringify(sortedCopy(clean));
-      const buf = new TextEncoder().encode(canon);
-      const digest = await crypto.subtle.digest('SHA-256', buf);
-      return '0x' + Array.from(new Uint8Array(digest))
-        .map(b => b.toString(16).padStart(2, '0')).join('');
+    // ---------------- CASE FILE: sections (real + demo, tagged) → ed25519 sign → sha256 → commit(3) → PDF
+    caseSections() {
+      const s = this.selected, a = s.az || {}, secs = [];
+      secs.push({ title: 'Facility facts (CMS)', data_kind: 'real', source: 'CMS Provider Data Catalog',
+        source: "CMS record for this home", source_url: this.own.data?.links?.provider_records || this.az.data?.sources?.providers?.dataset_url,
+        links: this.own.data?.links ? [{ label: 'Care Compare', url: this.own.data.links.care_compare },
+                                       { label: 'Penalty records for this home', url: this.own.data.links.penalty_records },
+                                       { label: 'Ownership records for this home', url: this.own.data.links.owner_records }] : [],
+        items: [`${s.name}, ${s.city}, AZ · CCN ${s.ccn}`,
+                `${a.beds ?? '—'} certified beds · ${a.avg_residents ?? '—'} residents per day`,
+                `${a.overall_rating ?? '—'}★ overall · ${a.health_rating ?? '—'}★ health inspections · ${a.deficiencies ?? '—'} citations in the latest survey`,
+                a.fines ? `${a.fines} fines totalling ${this.usd(a.fines_total, 0)}` : 'No fines on record',
+                `Owner on file: ${a.owner || '—'}${a.chain ? ' · chain ' + a.chain : ''}`,
+                `CMS data release ${this.fmtDate(this.az.data?.processing_date)}, fetched ${this.formatTime(this.az.data?.fetched_at)}`] });
+      const cr = this.own.data?.cost_report;
+      if (cr) secs.push({ title: 'Related-party costs, FY2024 cost report (Worksheet A-8-1)', data_kind: 'real',
+        source: "This home's FY2024 cost-report figures (CMS HCRIS)", source_url: location.origin + cr.source_url,
+        links: [{ label: 'Raw CMS HCRIS FY2024 file (ZIP download)', url: cr.raw_zip_url }],
+        items: [`Recorded ${this.usd(cr.total_recorded, 0)} vs related organizations' own cost ${this.usd(cr.total_related_org_cost, 0)} (net ${this.usd(cr.net_above_cost, 0)})`,
+                ...cr.lines.filter(l => (l.above_cost || 0) > 0).slice(0, 5)
+                  .map(l => `${l.item}${l.related_org ? ' (' + l.related_org + ')' : ''}: ${this.usd(l.recorded, 0)} vs ${this.usd(l.related_org_cost, 0)} (+${l.markup_pct}%)`),
+                `Related organizations: ${cr.related_parties.map(p => p.related_org).join(', ')}`] });
+      const m = this.med.data;
+      if (m?.roll_up) secs.push({ title: `Medicine invoices vs need and NADAC, ${this.monthName(m.period)}`, data_kind: 'demo',
+        source: 'NADAC (Medicaid.gov) for prices; invoices and orders are demo data',
+        source_url: 'https://data.medicaid.gov/dataset/fbb83258-11c7-47f5-8b18-5f8e79f7e704',
+        links: m.tiles.filter(t => t.nadac?.record_url).map(t => ({ label: 'NADAC record: ' + t.name, url: t.nadac.record_url })),
+        items: [`Review: ${m.roll_up.review}. Paid ${this.usd(m.roll_up.total_paid)} vs ${this.usd(m.roll_up.total_at_nadac)} at NADAC (${this.usd(Math.abs(m.roll_up.difference))} ${m.roll_up.difference >= 0 ? 'more' : 'less'})`,
+                ...m.roll_up.reasons.map(r => r.text),
+                ...m.tiles.filter(t => t.review !== 'Low').map(t => `${t.name}: ${t.reasons.map(r => r.text).join('; ')}`)] });
+      if (this.guardianReports.length) secs.push({ title: 'Guardian reports', data_kind: 'demo',
+        items: this.guardianReports.map(r => `${r.resident} (demo resident), ${r.time}: ${r.title}. ${r.detail}`) });
+      if (this.deliveries.length) secs.push({ title: 'Staff check-in proofs (last 5)', data_kind: 'demo',
+        items: this.deliveries.slice(0, 5).map(d => `${(d.service_type || '').replace(/_/g, ' ')}: ${d.service_detail || ''}${d.tx_hash ? ' · tx ' + this.shortHash(d.tx_hash) : ''}`) });
+      return secs;
     },
-
-    async commitCard(card) {
-      if (card._committing || card.chain_commit) return;  // idempotent
-      card._committing = true;
-      try {
-        const claim_hash = await this.canonicalHash(card);
-        const tx = await fetch('/chain/commit', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ claim_type: 4, claim_hash }),
-        }).then(r => r.json());
-        card.chain_commit = {
-          tx_hash: tx.tx_hash,
-          explorer_url: tx.explorer_url,
-          block_number: tx.block_number,   // null now; filled by poller when mined
-          committed_at: tx.committed_at,
-          signer_role: tx.signer_role,
-          signer_address: tx.signer_address,
-          mocked: tx.mocked,
-          claim_hash,
-        };
-        // Mock txs skip the poller — the local service already treats them as final.
-        if (tx.mocked) {
-          card.chain_commit.block_number = 'mock';
-        } else {
-          this.startPolling(card);
-        }
-      } catch (e) {
-        alert('Commit failed: ' + e.message);
-      }
-      card._committing = false;
-    },
-
-    startPolling(card) {
-      const tx = card.chain_commit?.tx_hash;
-      if (!tx || this._pollers[tx]) return;
-
-      const poll = async () => {
-        try {
-          const r = await fetch('/chain/' + tx).then(r => r.json());
-          card._verify = r;
-          if (r.verified && r.block_number) {
-            card.chain_commit.block_number = r.block_number;
-            card.chain_commit.signer_role = r.signer_role || card.chain_commit.signer_role;
-            card.chain_commit.signer_address = r.signer_address || card.chain_commit.signer_address;
-            clearInterval(this._pollers[tx]);
-            delete this._pollers[tx];
-          }
-        } catch (_) { /* transient; keep polling */ }
-      };
-      poll();                                                // kick immediately
-      this._pollers[tx] = setInterval(poll, 3000);
-    },
-
-    async verifyCard(card) {
-      if (!card.chain_commit?.tx_hash) return;
-      try {
-        card._verify = await fetch('/chain/' + card.chain_commit.tx_hash).then(r => r.json());
-        if (card._verify.verified && card._verify.block_number) {
-          card.chain_commit.block_number = card._verify.block_number;
-        }
-      } catch (e) {
-        card._verify = { verified: false, source: 'error', note: e.message };
-      }
-    },
-
-    async commitAllUnsigned() {
-      const todo = this.spend.signals.filter(c => !c.chain_commit && !c._committing);
-      if (!todo.length) return;
-      this.batchCommitting = true;
-      let n = 0;
-      for (const c of todo) {
-        n++;
-        this.batchProgress = n + '/' + todo.length;
-        await this.commitCard(c);   // signer lock serializes anyway — nonce-safe
-      }
-      this.batchCommitting = false;
-      this.batchProgress = '';
-    },
-
-    async loadDeliveries(facilityId) {
-      this.pos.loading = true;
-      // Pre-fill form from the backend's current default rotation so the
-      // staff sees the exact values that would be committed on submit.
-      try {
-        const def = await fetch('/delivery/defaults').then(r => r.json());
-        this.pos.form.patient_pseudonym = def.patient_pseudonym || '';
-        this.pos.form.staff_pseudonym   = def.staff_pseudonym   || '';
-        this.pos.form.service_type      = def.service_type      || 'meal';
-        this.pos.form.service_detail    = def.service_detail    || '';
-      } catch (_) {}
-      try {
-        const r = await fetch('/deliveries?facility_id=' + encodeURIComponent(facilityId));
-        if (r.ok) {
-          this.pos.deliveries = await r.json();
-          // Backfill block numbers for anything whose local log row was
-          // written before the tx got mined. Each pending record gets the
-          // same auto-polling treatment as a fresh upload.
-          for (const d of this.pos.deliveries) {
-            if (d.tx_hash && !d.block_number && !d.mocked) {
-              this.pollDelivery(d);
-            }
-          }
-        }
-      } catch (_) {}
-      this.pos.loading = false;
-    },
-
-    async refreshFormDefaults() {
-      try {
-        const def = await fetch('/delivery/defaults').then(r => r.json());
-        this.pos.form.patient_pseudonym = def.patient_pseudonym || '';
-        this.pos.form.staff_pseudonym   = def.staff_pseudonym   || '';
-        this.pos.form.service_type      = def.service_type      || 'meal';
-        this.pos.form.service_detail    = def.service_detail    || '';
-      } catch (_) {}
-    },
-
-    async submitDelivery() {
-      if (!this.selected) return;
-      const fileEl = this.$refs.posFile;
-      if (!fileEl || !fileEl.files || !fileEl.files[0]) {
-        this.pos.error = 'pick a photo first';
-        return;
-      }
-      this.pos.error = null;
-      this.pos.uploading = true;
-      try {
-        const fd = new FormData();
-        fd.append('facility_id', this.selected.id);
-        fd.append('patient_pseudonym', this.pos.form.patient_pseudonym);
-        fd.append('staff_pseudonym', this.pos.form.staff_pseudonym);
-        fd.append('service_type', this.pos.form.service_type);
-        fd.append('service_detail', this.pos.form.service_detail || '');
-        fd.append('image', fileEl.files[0]);
-        const r = await fetch('/delivery', { method: 'POST', body: fd });
-        if (!r.ok) throw new Error(await r.text());
-        const rec = await r.json();
-        // Prepend so newest-first ordering holds.
-        this.pos.deliveries = [rec, ...this.pos.deliveries];
-        // Poll for block confirmation.
-        this.pollDelivery(rec);
-        // Reset form (pull a fresh rotation from the backend so the next
-        // submission gets a new patient/service pair without reusing prior).
-        fileEl.value = '';
-        this.refreshFormDefaults();
-      } catch (e) {
-        this.pos.error = String(e.message || e).slice(0, 200);
-      }
-      this.pos.uploading = false;
-    },
-
-    pollDelivery(rec) {
-      if (!rec.tx_hash || rec.block_number) return;
-      const key = rec.tx_hash;
-      if (this._pollers[key]) return;
-      const poll = async () => {
-        try {
-          const r = await fetch('/chain/' + rec.tx_hash).then(r => r.json());
-          if (r.verified && r.block_number) {
-            rec.block_number = r.block_number;
-            rec.signer_role = r.signer_role || rec.signer_role;
-            rec.signer_address = r.signer_address || rec.signer_address;
-            clearInterval(this._pollers[key]);
-            delete this._pollers[key];
-          }
-        } catch (_) {}
-      };
-      poll();
-      this._pollers[key] = setInterval(poll, 3000);
-    },
-
-    // ---- CASE FILE: aggregate → ed25519 sign → sha256 → commit(3) → PDF ----
     async generateCaseFile() {
       if (!this.selected || this.caseFile.building) return;
       this.caseFile.building = true;
       this.caseFile.error = null;
       try {
-        // 1. Build the envelope. Strip Alpine-internal fields.
-        const strip = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('_')));
+        if (!this.own.data && !this.own.loading) await this.loadOwnership();
         const envelopeBody = {
-          schema: 'verity-care/casefile/v1',
-          facility: {
-            id: this.selected.id,
-            name: this.selected.name,
-            ccn: this.selected.ccn,
-            state: this.selected.state,
-            beds: this.selected.beds,
-            parent_llc_hint: this.selected.parent_llc_hint || null,
-            citation: this.selected.citation || null,
-          },
-          aggregate_severity: this.aggregate_severity || this.selected.severity_hint,
+          schema: 'verity-care/casefile/v2',
+          facility: { id: this.selected.id, name: this.selected.name, ccn: this.selected.ccn, state: 'AZ' },
+          review: this.med.data?.roll_up?.review || null,
+          review_basis: this.med.data?.roll_up ? 'demo invoices + real NADAC prices + real cost-report related parties' : null,
           generated_at: new Date().toISOString(),
-          evidence: {
-            spend_signals: (this.spend.signals || []).map(strip),
-            shift_signals: (this.shiftSignals || []).map(strip),
-            delivery_proofs: (this.pos.deliveries || []).map(strip),
-          },
+          sections: this.caseSections(),
+          note: 'Sections tagged demo use synthetic residents, invoices and care events. Sections tagged real cite public CMS data.',
         };
-
-        // 2. Canonicalize + SHA-256 (same algorithm as commitCard).
         const canon = JSON.stringify(sortedCopy(envelopeBody));
         const buf = new TextEncoder().encode(canon);
         const digest = await crypto.subtle.digest('SHA-256', buf);
-        const content_sha256 = '0x' + Array.from(new Uint8Array(digest))
-          .map(b => b.toString(16).padStart(2, '0')).join('');
-
-        // 3. Ed25519 sign via apps/onchain /sign (routed by dashboard/main.py).
-        //    We send the canonical JSON bytes base64-encoded.
-        // UTF-8-safe base64: btoa() throws on chars outside Latin1 (em-dashes,
-        // check marks, etc. live inside the envelope JSON). Encode to bytes first.
+        const content_sha256 = '0x' + Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
         const content_b64 = btoa(String.fromCharCode(...new TextEncoder().encode(canon)));
-        const sig = await fetch('/sign', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ content_b64 }),
-        }).then(r => r.ok ? r.json() : Promise.reject(new Error('sign failed ' + r.status)));
-
-        this.caseFile.envelope = {
-          body: envelopeBody,
-          content_sha256,
-          signature_b64: sig.signature_b64,
-          pubkey_b64: sig.pubkey_b64,
-          algo: sig.algo || 'ed25519',
-        };
-
-        // 4. Commit the envelope hash on-chain under claim_type=3 (CASEFILE → verity_service).
-        const tx = await fetch('/chain/commit', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ claim_type: 3, claim_hash: content_sha256 }),
-        }).then(r => r.json());
-
-        this.caseFile.anchor = {
-          tx_hash: tx.tx_hash,
-          explorer_url: tx.explorer_url,
-          block_number: tx.block_number,          // null; backfilled by poller
-          committed_at: tx.committed_at,
-          signer_role: tx.signer_role,
-          signer_address: tx.signer_address,
-          mocked: !!tx.mocked,
-          claim_hash: content_sha256,
-        };
-        // Mock skips polling (local service treats as final).
-        if (this.caseFile.anchor.mocked) {
-          this.caseFile.anchor.block_number = 'mock';
-        } else {
-          this.pollCaseFile();
-        }
+        const sig = await fetch('/sign', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ content_b64 }) }).then(r => r.ok ? r.json() : Promise.reject(new Error('sign failed ' + r.status)));
+        this.caseFile.envelope = { body: envelopeBody, content_sha256, signature_b64: sig.signature_b64,
+                                   pubkey_b64: sig.pubkey_b64, algo: sig.algo || 'ed25519' };
+        const tx = await fetch('/chain/commit', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ claim_type: 3, claim_hash: content_sha256, facility_id: this.selected.id }) }).then(r => r.json());
+        this.caseFile.anchor = { tx_hash: tx.tx_hash, explorer_url: tx.explorer_url, block_number: tx.block_number,
+          committed_at: tx.committed_at, signer_role: tx.signer_role, signer_address: tx.signer_address,
+          mocked: !!tx.mocked, claim_hash: content_sha256 };
+        if (this.caseFile.anchor.mocked) this.caseFile.anchor.block_number = 'mock';
+        else this.pollCaseFile();
       } catch (e) {
         this.caseFile.error = String(e.message || e).slice(0, 240);
       }
       this.caseFile.building = false;
     },
-
     pollCaseFile() {
       const tx = this.caseFile.anchor?.tx_hash;
       if (!tx || this._pollers[tx]) return;
@@ -1305,19 +1142,11 @@ function dashboard() {
         try {
           const r = await fetch('/chain/' + tx).then(r => r.json());
           if (r.verified && r.block_number && this.caseFile.anchor) {
-            // Replace the whole object so Alpine fires a top-level reactive
-            // update (deep mutation sometimes misses the pending-pill template).
-            this.caseFile.anchor = {
-              ...this.caseFile.anchor,
-              block_number: r.block_number,
+            this.caseFile.anchor = { ...this.caseFile.anchor, block_number: r.block_number,
               block_timestamp: r.block_timestamp || this.caseFile.anchor.block_timestamp,
               signer_role: r.signer_role || this.caseFile.anchor.signer_role,
-              signer_address: r.signer_address || this.caseFile.anchor.signer_address,
-            };
-            clearInterval(this._pollers[tx]);
-            delete this._pollers[tx];
-            // Pull the fresh timeline + KPIs so audit list + 'prior sign-offs'
-            // count update immediately (don't wait for next facility switch).
+              signer_address: r.signer_address || this.caseFile.anchor.signer_address };
+            clearInterval(this._pollers[tx]); delete this._pollers[tx];
             await this.loadCaseFileHistory();
           }
         } catch (_) {}
@@ -1325,23 +1154,17 @@ function dashboard() {
       poll();
       this._pollers[tx] = setInterval(poll, 3000);
     },
-
     async verifyCaseFile() {
       const tx = this.caseFile.anchor?.tx_hash;
       if (!tx) return;
       try {
         const r = await fetch('/chain/' + tx).then(r => r.json());
         if (r.verified && r.block_number && this.caseFile.anchor) {
-          this.caseFile.anchor = {
-            ...this.caseFile.anchor,
-            block_number: r.block_number,
+          this.caseFile.anchor = { ...this.caseFile.anchor, block_number: r.block_number,
             signer_role: r.signer_role || this.caseFile.anchor.signer_role,
-            signer_address: r.signer_address || this.caseFile.anchor.signer_address,
-          };
+            signer_address: r.signer_address || this.caseFile.anchor.signer_address };
         }
-      } catch (e) {
-        this.caseFile.error = 'verify failed: ' + String(e.message || e).slice(0, 180);
-      }
+      } catch (e) { this.caseFile.error = 'verify failed: ' + String(e.message || e).slice(0, 180); }
     },
   };
 }
