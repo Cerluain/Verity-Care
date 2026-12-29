@@ -1,5 +1,20 @@
 [
   {
+    "id": "havasu-nursing-center-az",
+    "name": "Havasu Nursing Center",
+    "ccn": "035100",
+    "state": "AZ",
+    "beds": 118,
+    "severity_hint": "yellow",
+    "scenario_tag": "related_party_pharmacy",
+    "parent_llc_hint": "Circle B Enterprises Holding Company (CMS ownership)",
+    "citation": {
+      "source": "FY2024 cost report (CMS HCRIS, Worksheet A-8-1): related-party pharmacy, lease, therapy",
+      "url": "https://downloads.cms.gov/FILES/HCRIS/SNF10FY2024.zip"
+    },
+    "notes": "Real facility. Real: CMS profile/owners, FY2024 cost report related parties. Synthetic: residents, medication orders, invoices (Demo)."
+  },
+  {
     "id": "buffalo-center-centers-health",
     "name": "Buffalo Center for Rehabilitation and Nursing",
     "ccn": "335638",
@@ -12,7 +27,8 @@
       "source": "NY Attorney General Letitia James — lawsuit against Centers Health Care & affiliates (Nov 2023)",
       "url": "https://ag.ny.gov/press-release/2023/attorney-general-james-sues-owners-centers-health-care-stealing-more-83-million"
     },
-    "notes": "Named in NYAG complaint for siphoning $83M via related-party contracts to owner-controlled vendors — textbook PE related-party procurement markup."
+    "notes": "Named in NYAG complaint for siphoning $83M via related-party contracts to owner-controlled vendors — textbook PE related-party procurement markup.",
+    "public_record": "Named in the New York Attorney General's lawsuit (Nov 2023) against Centers Health Care and affiliates, which concerns payments to related-party companies. These are allegations in a lawsuit, not findings."
   },
   {
     "id": "accordius-rose-manor-portopiccolo",
@@ -27,7 +43,8 @@
       "source": "ProPublica — 'When Private Equity Takes Over a Nursing Home' (Nov 2020)",
       "url": "https://www.propublica.org/article/when-private-equity-takes-over-a-nursing-home"
     },
-    "notes": "Portopiccolo-owned Accordius facility documented in ProPublica for cost-cutting + captive-vendor arrangements (pharmacy/staffing affiliates) matching the kickback-style flow-through pattern."
+    "notes": "Portopiccolo-owned Accordius facility documented in ProPublica for cost-cutting + captive-vendor arrangements (pharmacy/staffing affiliates) matching the kickback-style flow-through pattern.",
+    "public_record": "Covered in ProPublica's reporting (Nov 2020) on private-equity ownership of nursing homes, including owner-affiliated service companies."
   },
   {
     "id": "mi-casa-life-care-az",
@@ -42,7 +59,8 @@
       "source": "DOJ 2016 settlement — Life Care Centers pays $145M for medically unnecessary rehab therapy",
       "url": "https://www.justice.gov/opa/pr/life-care-centers-america-inc-agrees-pay-145-million-resolve-false-claims-act-allegations"
     },
-    "notes": "AZ Life Care facility under the same chain DOJ fined $145M for billing ultra-high rehab RUG levels that provided no clinical benefit — classic worthless-services archetype, local to the AZ judge."
+    "notes": "AZ Life Care facility under the same chain DOJ fined $145M for billing ultra-high rehab RUG levels that provided no clinical benefit — classic worthless-services archetype, local to the AZ judge.",
+    "public_record": "Part of the Life Care Centers of America chain. In 2016 the chain paid $145 million to settle Justice Department allegations of billing for unnecessary rehabilitation therapy. The settlement concerns the chain, not a finding about this facility."
   },
   {
     "id": "crook-county-wy-rural",

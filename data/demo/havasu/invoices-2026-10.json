@@ -1,0 +1,78 @@
+{
+ "demo": true,
+ "label": "Demo invoice: illustrative",
+ "facility_id": "havasu-nursing-center-az",
+ "facility_name": "Havasu Nursing Center",
+ "period": "2026-10",
+ "invoice_no": "DEMO-HV-202610",
+ "date": "2026-10-28",
+ "supplier_label": "Related-party pharmacy (named in 2024 cost report: Sterling Pharmacy)",
+ "pricing_note": "Unit prices = NADAC per pack for this month \u00d7 1.284 (Havasu's own reported related-party pharmacy markup, FY2024 cost report).",
+ "lines": [
+  {
+   "medicine_id": "insulin_lispro",
+   "ndc": "00002773701",
+   "description": "Insulin lispro 100 units/mL, 10 mL vial",
+   "qty_packs": 16,
+   "unit_price": 30.84,
+   "total": 493.44
+  },
+  {
+   "medicine_id": "metformin",
+   "ndc": "00378718505",
+   "description": "Metformin 500 mg tablet, 30-tablet card",
+   "qty_packs": 15,
+   "unit_price": 0.57,
+   "total": 8.55
+  },
+  {
+   "medicine_id": "atorvastatin",
+   "ndc": "00093505810",
+   "description": "Atorvastatin 40 mg tablet, 30-tablet card",
+   "qty_packs": 22,
+   "unit_price": 1.42,
+   "total": 31.24
+  },
+  {
+   "medicine_id": "lisinopril",
+   "ndc": "00591040701",
+   "description": "Lisinopril 10 mg tablet, 30-tablet card",
+   "qty_packs": 14,
+   "unit_price": 0.69,
+   "total": 9.66
+  },
+  {
+   "medicine_id": "donepezil",
+   "ndc": "00904647861",
+   "description": "Donepezil 10 mg tablet, 30-tablet card",
+   "qty_packs": 14,
+   "unit_price": 1.88,
+   "total": 26.32
+  },
+  {
+   "medicine_id": "levothyroxine",
+   "ndc": "00378180310",
+   "description": "Levothyroxine 50 mcg tablet, 30-tablet card",
+   "qty_packs": 5,
+   "unit_price": 1.54,
+   "total": 7.7
+  },
+  {
+   "medicine_id": "eliquis",
+   "ndc": "00003089421",
+   "description": "Eliquis (apixaban) 5 mg tablet, 60-tablet bottle",
+   "qty_packs": 9,
+   "unit_price": 425.37,
+   "total": 3828.33
+  },
+  {
+   "medicine_id": "quetiapine",
+   "ndc": "00093206301",
+   "description": "Quetiapine 25 mg tablet, 30-tablet card",
+   "qty_packs": 8,
+   "unit_price": 0.81,
+   "total": 6.48
+  }
+ ],
+ "total": 4411.72
+}

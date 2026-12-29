@@ -1,0 +1,561 @@
+{
+ "ccn": "035100",
+ "fetched_at": "2026-12-10T03:28:16Z",
+ "sources": {
+  "profile": {
+   "dataset": "CMS Provider Data Catalog: Provider Information",
+   "dataset_url": "https://data.cms.gov/provider-data/dataset/4pq5-n9py",
+   "query_url": "https://data.cms.gov/provider-data/api/1/datastore/query/4pq5-n9py/0?conditions%5B0%5D%5Bproperty%5D=cms_certification_number_ccn&conditions%5B0%5D%5Bvalue%5D=035100&conditions%5B0%5D%5Boperator%5D=%3D&limit=500"
+  },
+  "owners": {
+   "dataset": "CMS Provider Data Catalog: Ownership",
+   "dataset_url": "https://data.cms.gov/provider-data/dataset/y2hd-n93e",
+   "query_url": "https://data.cms.gov/provider-data/api/1/datastore/query/y2hd-n93e/0?conditions%5B0%5D%5Bproperty%5D=cms_certification_number_ccn&conditions%5B0%5D%5Bvalue%5D=035100&conditions%5B0%5D%5Boperator%5D=%3D&limit=500"
+  },
+  "penalties": {
+   "dataset": "CMS Provider Data Catalog: Penalties",
+   "dataset_url": "https://data.cms.gov/provider-data/dataset/g6vv-u9sr",
+   "query_url": "https://data.cms.gov/provider-data/api/1/datastore/query/g6vv-u9sr/0?conditions%5B0%5D%5Bproperty%5D=cms_certification_number_ccn&conditions%5B0%5D%5Bvalue%5D=035100&conditions%5B0%5D%5Boperator%5D=%3D&limit=500"
+  },
+  "citations": {
+   "dataset": "CMS Provider Data Catalog: Health Deficiencies",
+   "dataset_url": "https://data.cms.gov/provider-data/dataset/r5ix-sfxw",
+   "query_url": "https://data.cms.gov/provider-data/api/1/datastore/query/r5ix-sfxw/0?conditions%5B0%5D%5Bproperty%5D=cms_certification_number_ccn&conditions%5B0%5D%5Bvalue%5D=035100&conditions%5B0%5D%5Boperator%5D=%3D&limit=500"
+  },
+  "cost_report": {
+   "dataset": "CMS HCRIS, SNF cost reports (form CMS-2540-10), FY2024 file",
+   "dataset_url": "https://downloads.cms.gov/FILES/HCRIS/SNF10FY2024.zip",
+   "method": "scripts/hcris_extract_az.py"
+  }
+ },
+ "profile": {
+  "cms_certification_number_ccn": "035100",
+  "provider_name": "Havasu Nursing Center",
+  "provider_address": "3576 KEARSAGE DRIVE",
+  "citytown": "LAKE HAVASU CITY",
+  "state": "AZ",
+  "zip_code": "86406",
+  "countyparish": "Mohave",
+  "ownership_type": "For profit - Corporation",
+  "legal_business_name": "HAVASU NURSING CENTER #2 INC",
+  "chain_name": "CIRCLE B ENTERPRISES",
+  "number_of_facilities_in_chain": "36",
+  "number_of_certified_beds": "118",
+  "average_number_of_residents_per_day": "52.3",
+  "overall_rating": "3",
+  "health_inspection_rating": "3",
+  "qm_rating": "3",
+  "staffing_rating": "2",
+  "abuse_icon": "N",
+  "special_focus_status": "",
+  "provider_changed_ownership_in_last_12_months": "N",
+  "rating_cycle_1_standard_survey_health_date": "2025-04-10",
+  "rating_cycle_1_total_number_of_health_deficiencies": "5",
+  "number_of_fines": "0",
+  "total_amount_of_fines_in_dollars": "0.00",
+  "total_number_of_penalties": "0",
+  "latitude": "34.4544",
+  "longitude": "-114.26",
+  "processing_date": "2026-11-01"
+ },
+ "owners": [
+  {
+   "role_played_by_owner_or_manager_in_facility": "5% OR GREATER DIRECT OWNERSHIP INTEREST",
+   "owner_type": "Organization",
+   "owner_name": "CIRCLE B ENTERPRISES HOLDING COMPANY INC",
+   "ownership_percentage": "100%",
+   "association_date": "since 09/26/1996"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "CORPORATE DIRECTOR",
+   "owner_type": "Individual",
+   "owner_name": "BEDELL, DONALD",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 09/30/1997"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "CORPORATE OFFICER",
+   "owner_type": "Individual",
+   "owner_name": "BEAIRD, TODD",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 01/01/2022"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "CORPORATE OFFICER",
+   "owner_type": "Individual",
+   "owner_name": "BEDELL, DONALD",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 09/30/1997"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "OPERATIONAL/MANAGERIAL CONTROL",
+   "owner_type": "Organization",
+   "owner_name": "AGH1 LLC",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 12/02/2016"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "OPERATIONAL/MANAGERIAL CONTROL",
+   "owner_type": "Organization",
+   "owner_name": "SOVEREIGN HEALTHCARE GROUP LLC",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 04/23/2021"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "OPERATIONAL/MANAGERIAL CONTROL",
+   "owner_type": "Individual",
+   "owner_name": "BEDELL, DONALD",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 09/30/1997"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "OPERATIONAL/MANAGERIAL CONTROL",
+   "owner_type": "Individual",
+   "owner_name": "JOHNSON, RICHARD",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 09/01/2026"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "OPERATIONAL/MANAGERIAL CONTROL",
+   "owner_type": "Individual",
+   "owner_name": "ONG-VELOSO, ANGELO",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 03/01/2012"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "INDIVIDUAL IS AN OWNER, PARTNER OR TRUSTEE OF ANY ADP OF THE SNF",
+   "owner_type": "Individual",
+   "owner_name": "BEDELL, BRYAN",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 05/12/2025"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "ADP OF THE SNF",
+   "owner_type": "Organization",
+   "owner_name": "AGH1 LLC",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 03/25/2025"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "ADP OF THE SNF",
+   "owner_type": "Organization",
+   "owner_name": "CIRCLE B ENTERPRISES HOLDING COMPANY INC",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 09/26/1996"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "ADP OF THE SNF",
+   "owner_type": "Organization",
+   "owner_name": "FG LLC",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 12/02/2016"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "ADP OF THE SNF",
+   "owner_type": "Organization",
+   "owner_name": "FORVIS MAZARS LLP",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 08/16/2021"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "ADP OF THE SNF",
+   "owner_type": "Organization",
+   "owner_name": "MID STATES INC",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 11/01/2010"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "ADP OF THE SNF",
+   "owner_type": "Organization",
+   "owner_name": "SOVEREIGN HEALTHCARE GROUP LLC",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 04/06/2025"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "ADP OF THE SNF",
+   "owner_type": "Organization",
+   "owner_name": "VAN DE VEN LLC",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 01/01/2000"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "ADP OF THE SNF",
+   "owner_type": "Individual",
+   "owner_name": "BEAIRD, TODD",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 01/01/2022"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "ADP OF THE SNF",
+   "owner_type": "Individual",
+   "owner_name": "JOHNSON, RICHARD",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 09/01/2026"
+  },
+  {
+   "role_played_by_owner_or_manager_in_facility": "ADP OF THE SNF",
+   "owner_type": "Individual",
+   "owner_name": "ONG-VELOSO, ANGELO",
+   "ownership_percentage": "NOT APPLICABLE",
+   "association_date": "since 03/01/2012"
+  }
+ ],
+ "penalties": [],
+ "citations": [
+  {
+   "survey_date": "2026-09-28",
+   "survey_type": "Health",
+   "deficiency_category": "Quality of Life and Care Deficiencies",
+   "deficiency_tag_number": "0684",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has no plan of correction",
+   "complaint_deficiency": "Y"
+  },
+  {
+   "survey_date": "2025-04-10",
+   "survey_type": "Health",
+   "deficiency_category": "Infection Control Deficiencies",
+   "deficiency_tag_number": "0880",
+   "scope_severity_code": "E",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "N"
+  },
+  {
+   "survey_date": "2025-04-10",
+   "survey_type": "Health",
+   "deficiency_category": "Resident Rights Deficiencies",
+   "deficiency_tag_number": "0583",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "N"
+  },
+  {
+   "survey_date": "2025-04-10",
+   "survey_type": "Health",
+   "deficiency_category": "Resident Assessment and Care Planning Deficiencies",
+   "deficiency_tag_number": "0656",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "N"
+  },
+  {
+   "survey_date": "2025-04-10",
+   "survey_type": "Health",
+   "deficiency_category": "Resident Assessment and Care Planning Deficiencies",
+   "deficiency_tag_number": "0657",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "N"
+  },
+  {
+   "survey_date": "2025-09-04",
+   "survey_type": "Health",
+   "deficiency_category": "Resident Rights Deficiencies",
+   "deficiency_tag_number": "0628",
+   "scope_severity_code": "E",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "Y"
+  },
+  {
+   "survey_date": "2024-02-01",
+   "survey_type": "Health",
+   "deficiency_category": "Freedom from Abuse, Neglect, and Exploitation Deficiencies",
+   "deficiency_tag_number": "0602",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "Y"
+  },
+  {
+   "survey_date": "2024-02-01",
+   "survey_type": "Health",
+   "deficiency_category": "Freedom from Abuse, Neglect, and Exploitation Deficiencies",
+   "deficiency_tag_number": "0609",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "Y"
+  },
+  {
+   "survey_date": "2024-02-01",
+   "survey_type": "Health",
+   "deficiency_category": "Freedom from Abuse, Neglect, and Exploitation Deficiencies",
+   "deficiency_tag_number": "0610",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "Y"
+  },
+  {
+   "survey_date": "2024-02-01",
+   "survey_type": "Health",
+   "deficiency_category": "Quality of Life and Care Deficiencies",
+   "deficiency_tag_number": "0740",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "Y"
+  },
+  {
+   "survey_date": "2022-10-28",
+   "survey_type": "Health",
+   "deficiency_category": "Resident Rights Deficiencies",
+   "deficiency_tag_number": "0554",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "N"
+  },
+  {
+   "survey_date": "2022-10-28",
+   "survey_type": "Health",
+   "deficiency_category": "Resident Assessment and Care Planning Deficiencies",
+   "deficiency_tag_number": "0644",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "N"
+  },
+  {
+   "survey_date": "2022-10-28",
+   "survey_type": "Health",
+   "deficiency_category": "Quality of Life and Care Deficiencies",
+   "deficiency_tag_number": "0684",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "N"
+  },
+  {
+   "survey_date": "2022-10-28",
+   "survey_type": "Health",
+   "deficiency_category": "Quality of Life and Care Deficiencies",
+   "deficiency_tag_number": "0686",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "N"
+  },
+  {
+   "survey_date": "2022-10-28",
+   "survey_type": "Health",
+   "deficiency_category": "Pharmacy Service Deficiencies",
+   "deficiency_tag_number": "0758",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "N"
+  },
+  {
+   "survey_date": "2022-10-28",
+   "survey_type": "Health",
+   "deficiency_category": "Infection Control Deficiencies",
+   "deficiency_tag_number": "0882",
+   "scope_severity_code": "D",
+   "deficiency_corrected": "Deficient, Provider has date of correction",
+   "complaint_deficiency": "N"
+  }
+ ],
+ "cost_report": {
+  "rpt_rec_num": "1432857",
+  "ccn": "035100",
+  "fy_begin": "01/01/2024",
+  "fy_end": "12/31/2024",
+  "drugs_net_expense": 112530.0,
+  "total_days": 14277.0,
+  "related_party_total": {
+   "related_org_cost": 1126055.0,
+   "facility_recorded": 1532044.0,
+   "adjustment": -405989.0
+  },
+  "related_party_lines": [
+   {
+    "line": "00100",
+    "related_org_cost": 141186.0,
+    "facility_recorded": 139200.0,
+    "adjustment": 1986.0,
+    "cost_centre": "ADMINISTRATIVE & GENERAL",
+    "item": "ADMINISTRATOR SALARY"
+   },
+   {
+    "line": "00200",
+    "related_org_cost": 141186.0,
+    "facility_recorded": 139200.0,
+    "adjustment": 1986.0,
+    "cost_centre": "NURSING ADMINISTRATION",
+    "item": "DON SALARY"
+   },
+   {
+    "line": "00300",
+    "related_org_cost": 129282.0,
+    "facility_recorded": 129565.0,
+    "adjustment": -283.0,
+    "cost_centre": "PHYSICAL THERAPY",
+    "item": "PHYSICAL THERAPY"
+   },
+   {
+    "line": "00400",
+    "related_org_cost": 147449.0,
+    "facility_recorded": 147771.0,
+    "adjustment": -322.0,
+    "cost_centre": "OCCUPATIONAL THERAPY",
+    "item": "OCCUPATIONAL THERAPY"
+   },
+   {
+    "line": "00500",
+    "related_org_cost": 23196.0,
+    "facility_recorded": 23247.0,
+    "adjustment": -51.0,
+    "cost_centre": "SPEECH PATHOLOGY",
+    "item": "SPEECH THERAPY"
+   },
+   {
+    "line": "00600",
+    "related_org_cost": 115557.0,
+    "facility_recorded": 148202.0,
+    "adjustment": -32645.0,
+    "cost_centre": "ADMINISTRATIVE & GENERAL",
+    "item": "ACCOUNTING FEES"
+   },
+   {
+    "line": "00700",
+    "related_org_cost": 1760.0,
+    "facility_recorded": 1760.0,
+    "cost_centre": "CAP REL COSTS - BLDGS & FIXTURES",
+    "item": "VEHICLE LEASE"
+   },
+   {
+    "line": "00800",
+    "related_org_cost": 19737.0,
+    "facility_recorded": 19210.0,
+    "adjustment": 527.0,
+    "cost_centre": "EMPLOYEE BENEFITS",
+    "item": "WORKERS COMPENSATION"
+   },
+   {
+    "line": "00900",
+    "related_org_cost": 49669.0,
+    "facility_recorded": 48342.0,
+    "adjustment": 1327.0,
+    "cost_centre": "CAP REL COSTS - BLDGS & FIXTURES",
+    "item": "PROPERTY INSURANCE"
+   },
+   {
+    "line": "00901",
+    "related_org_cost": 83927.0,
+    "facility_recorded": 81684.0,
+    "adjustment": 2243.0,
+    "cost_centre": "ADMINISTRATIVE & GENERAL",
+    "item": "LIABILITY INSURANCE"
+   },
+   {
+    "line": "00902",
+    "related_org_cost": 7095.0,
+    "facility_recorded": 6905.0,
+    "adjustment": 190.0,
+    "cost_centre": "CAP REL COSTS - BLDGS & FIXTURES",
+    "item": "VEHICLE INSURANCE"
+   },
+   {
+    "line": "00903",
+    "related_org_cost": 4800.0,
+    "facility_recorded": 4800.0,
+    "cost_centre": "ADMINISTRATIVE & GENERAL",
+    "item": "CONSULTING FEES"
+   },
+   {
+    "line": "00904",
+    "related_org_cost": 53876.0,
+    "facility_recorded": 64274.0,
+    "adjustment": -10398.0,
+    "cost_centre": "NURSING ADMINISTRATION",
+    "item": "NURSE CONSULTANT"
+   },
+   {
+    "line": "00905",
+    "related_org_cost": 177835.0,
+    "facility_recorded": 540000.0,
+    "adjustment": -362165.0,
+    "cost_centre": "CAP REL COSTS - BLDGS & FIXTURES",
+    "item": "FACILITY LEASE"
+   },
+   {
+    "line": "00908",
+    "related_org_cost": 29500.0,
+    "facility_recorded": 37884.0,
+    "adjustment": -8384.0,
+    "cost_centre": "DRUGS CHARGED TO PATIENTS",
+    "item": "DRUGS CHARGED"
+   }
+  ],
+  "related_parties": [
+   {
+    "line": "00100",
+    "pct_owner_in_provider": 100.0,
+    "pct_owner_in_related_org": 100.0,
+    "symbol": "B",
+    "owner": "CIRCLE B ENTERPRISES HOLDING COMPANY",
+    "related_org": "MID STATES  INC.",
+    "business_type": "CONSULTING & ADMIN COMPANY"
+   },
+   {
+    "line": "00200",
+    "pct_owner_in_provider": 100.0,
+    "pct_owner_in_related_org": 100.0,
+    "symbol": "B",
+    "owner": "CIRCLE B ENTERPRISES HOLDING COMPANY",
+    "related_org": "SOVEREIGN HEALTHCARE GROUP  LLC",
+    "business_type": "REHAB COMPANY"
+   },
+   {
+    "line": "00400",
+    "pct_owner_in_related_org": 100.0,
+    "symbol": "G",
+    "owner": "NCS EXEMPT TRUST",
+    "related_org": "AGH1  LLC",
+    "business_type": "CONSULTING"
+   },
+   {
+    "line": "00500",
+    "pct_owner_in_related_org": 100.0,
+    "symbol": "G",
+    "owner": "ACS EXEMPT TRUST",
+    "related_org": "FG  LLC",
+    "business_type": "ACCOUNTING AND PROCESSING"
+   },
+   {
+    "line": "00600",
+    "pct_owner_in_provider": 100.0,
+    "pct_owner_in_related_org": 100.0,
+    "symbol": "B",
+    "owner": "CIRCLE B ENTERPRISES HOLDING COMPANY",
+    "related_org": "CEO FINANCIAL SERVICES  INC.",
+    "business_type": "LEASING COMPANY"
+   },
+   {
+    "line": "00700",
+    "pct_owner_in_related_org": 100.0,
+    "symbol": "G",
+    "owner": "CEO FINANCIAL SERVICES  INC.",
+    "related_org": "DIVERSIFIED ADJUSTERS LLC",
+    "business_type": "INSURANCE"
+   },
+   {
+    "line": "00800",
+    "pct_owner_in_related_org": 100.0,
+    "symbol": "G",
+    "owner": "PAMELA D BEDELL EXPEMP TRUST",
+    "related_org": "HAVASU NURSING CENTER INC",
+    "business_type": "REAL ESTATE COMPANY"
+   },
+   {
+    "line": "00900",
+    "pct_owner_in_related_org": 100.0,
+    "symbol": "G",
+    "owner": "BY ENTERPRISES  INC.",
+    "related_org": "STERLING PHARMACY",
+    "business_type": "PHARMACY COMPANY"
+   },
+   {
+    "line": "01000",
+    "pct_owner_in_related_org": 100.0,
+    "symbol": "G",
+    "owner": "BP SOLUTIONS  LLC",
+    "related_org": "BP SOLUTIONS  LLC",
+    "business_type": "CONSULTING"
+   }
+  ],
+  "drugs_per_resident_day": 7.88
+ }
+}

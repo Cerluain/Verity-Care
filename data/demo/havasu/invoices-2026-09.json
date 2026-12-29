@@ -1,0 +1,78 @@
+{
+ "demo": true,
+ "label": "Demo invoice: illustrative",
+ "facility_id": "havasu-nursing-center-az",
+ "facility_name": "Havasu Nursing Center",
+ "period": "2026-09",
+ "invoice_no": "DEMO-HV-202609",
+ "date": "2026-09-28",
+ "supplier_label": "Related-party pharmacy (named in 2024 cost report: Sterling Pharmacy)",
+ "pricing_note": "Unit prices = NADAC per pack for this month \u00d7 1.284 (Havasu's own reported related-party pharmacy markup, FY2024 cost report).",
+ "lines": [
+  {
+   "medicine_id": "insulin_lispro",
+   "ndc": "00002773701",
+   "description": "Insulin lispro 100 units/mL, 10 mL vial",
+   "qty_packs": 11,
+   "unit_price": 30.85,
+   "total": 339.35
+  },
+  {
+   "medicine_id": "metformin",
+   "ndc": "00378718505",
+   "description": "Metformin 500 mg tablet, 30-tablet card",
+   "qty_packs": 15,
+   "unit_price": 0.56,
+   "total": 8.4
+  },
+  {
+   "medicine_id": "atorvastatin",
+   "ndc": "00093505810",
+   "description": "Atorvastatin 40 mg tablet, 30-tablet card",
+   "qty_packs": 22,
+   "unit_price": 1.44,
+   "total": 31.68
+  },
+  {
+   "medicine_id": "lisinopril",
+   "ndc": "00591040701",
+   "description": "Lisinopril 10 mg tablet, 30-tablet card",
+   "qty_packs": 15,
+   "unit_price": 0.7,
+   "total": 10.5
+  },
+  {
+   "medicine_id": "donepezil",
+   "ndc": "00904647861",
+   "description": "Donepezil 10 mg tablet, 30-tablet card",
+   "qty_packs": 13,
+   "unit_price": 1.87,
+   "total": 24.31
+  },
+  {
+   "medicine_id": "levothyroxine",
+   "ndc": "00378180310",
+   "description": "Levothyroxine 50 mcg tablet, 30-tablet card",
+   "qty_packs": 6,
+   "unit_price": 1.57,
+   "total": 9.42
+  },
+  {
+   "medicine_id": "eliquis",
+   "ndc": "00003089421",
+   "description": "Eliquis (apixaban) 5 mg tablet, 60-tablet bottle",
+   "qty_packs": 8,
+   "unit_price": 425.35,
+   "total": 3402.8
+  },
+  {
+   "medicine_id": "quetiapine",
+   "ndc": "00093206301",
+   "description": "Quetiapine 25 mg tablet, 30-tablet card",
+   "qty_packs": 7,
+   "unit_price": 0.83,
+   "total": 5.81
+  }
+ ],
+ "total": 3832.27
+}
