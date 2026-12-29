@@ -1,0 +1,13 @@
+{
+  "name": "verity-dashboard-css",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Prebuilt Tailwind CSS for the Verity Care dashboard (replaces cdn.tailwindcss.com runtime JIT).",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i tailwind.input.css -o static/tailwind.css --minify",
+    "watch:css": "tailwindcss -c tailwind.config.js -i tailwind.input.css -o static/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.0"
+  }
+}

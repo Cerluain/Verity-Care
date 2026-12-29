@@ -5,6 +5,10 @@
 // It retunes the utilities the pages already use instead of rewriting every class:
 // 4px corners everywhere, no shadows, hairline borders, warm off-white canvas,
 // and every accent hue (teal, indigo, blue, sky) collapsed onto Ink Navy #0B2545.
+// With the prebuilt tailwind.css in place, `tailwind` is no longer defined on the
+// page (no runtime JIT). Skip the config shim in that case: the same values are
+// already baked into static/tailwind.css by tailwind.config.js.
+if (typeof tailwind === 'undefined') { /* no-op: using prebuilt tailwind.css */ } else
 (function () {
   const navy = {
     50: '#F1F4F9', 100: '#E1E8F2', 200: '#C3D1E4', 300: '#97AECB', 400: '#5F7FA6',

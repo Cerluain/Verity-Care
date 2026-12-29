@@ -167,9 +167,29 @@ def _direct_owner(owners: list[dict]) -> str | None:
 
 
 # --------------------------------------------------------------------------- endpoints
+# In-process memo for /investigator/az. Rebuilding the 140-row payload parses a
+# 2.1 MB cache + the cost report + hits Postgres for the demo-facility lookup, so on
+# shared-cpu-1x the uncached call is 1-3 s. We key the memo on the mtimes of every
+# input file plus the refresh-state fields that affect the response ("mode" flips
+# when a background refresh lands). The DB lookup is tiny and pinned to the same
+# memo, so a warm Neon doesn't get poked on every badge request.
+_az_memo: dict = {"key": None, "payload": None}
+
+
+def _mtime(p: Path) -> float:
+    try:
+        return p.stat().st_mtime
+    except FileNotFoundError:
+        return 0.0
+
+
 @router.get("/investigator/az")
 def arizona(refresh_now: bool = False):
     data = _load(force=refresh_now)
+    key = (_mtime(CACHE), _mtime(AZ_COST), _mtime(FACILITIES_JSON),
+           _state["live_at"], _state["refreshing"], _state["error"])
+    if not refresh_now and _az_memo["key"] == key and _az_memo["payload"] is not None:
+        return _az_memo["payload"]
     cost = _cost_reports()
     known = _known_ids()
     demo = {r["ccn"]: r["id"] for r in care_db.get().execute("SELECT id, ccn FROM az_facilities")}
@@ -220,7 +240,7 @@ def arizona(refresh_now: bool = False):
             "processing_date": p.get("processing_date"),
         })
     rows.sort(key=lambda r: r["name"])
-    return {
+    payload = {
         "mode": "live" if _state["live_at"] == data["fetched_at"] else "cached",
         "fetched_at": data["fetched_at"], "refreshing": _state["refreshing"], "refresh_error": _state["error"],
         "processing_date": max((r["processing_date"] or "" for r in rows), default=None),
@@ -231,6 +251,25 @@ def arizona(refresh_now: bool = False):
         "note": "Facts only. No score: a fine, a low rating or a related-party cost is public information, not a finding.",
         "rows": rows,
     }
+    _az_memo["key"], _az_memo["payload"] = key, payload
+    return payload
+
+
+@router.get("/investigator/az/summary")
+def arizona_summary():
+    """Tiny payload for the home-page badge: mode + count + processing date only.
+
+    Avoids the full 140-row join and the Postgres lookup, and happily serves the memoized
+    full response if that has already been built in this process."""
+    if _az_memo["payload"] is not None:
+        p = _az_memo["payload"]
+        return {"mode": p["mode"], "count": p["count"],
+                "processing_date": p["processing_date"], "fetched_at": p["fetched_at"]}
+    data = _load()
+    processing = max((p.get("processing_date") or "" for p in data["providers"]), default=None)
+    return {"mode": "live" if _state["live_at"] == data["fetched_at"] else "cached",
+            "count": len(data["providers"]), "processing_date": processing,
+            "fetched_at": data["fetched_at"]}
 
 
 @router.get("/investigator/ownership/{ccn}")

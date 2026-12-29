@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Verity Care</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/tailwind.css?v=1" />
   <script src="/static/theme.js?v=3"></script>
   <script src="/static/nav.js?v=4" defer></script>
   <script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
@@ -104,7 +104,7 @@ function home() {
         what: 'Every Arizona home in one table. Owners, related-party costs, medicines vs need and NADAC, family reports. Sign a referral packet.',
         out: 'A signed referral packet' },
     ],
-    async init() { try { const d = await fetch('/investigator/az').then(r => r.json()); this.az = { mode: d.mode, count: d.count, processing_date: d.processing_date }; } catch (_) {} },
+    async init() { try { const d = await fetch('/investigator/az/summary').then(r => r.json()); this.az = { mode: d.mode, count: d.count, processing_date: d.processing_date }; } catch (_) {} },
   };
 }
 </script>
