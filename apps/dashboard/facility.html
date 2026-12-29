@@ -6,34 +6,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Verity Care — Facility Operator</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="/static/nav.js" defer></script>
+  <script src="/static/theme.js?v=3"></script>
+  <script src="/static/nav.js?v=4" defer></script>
   <script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
+    
     .pill-red    { background: #fee2e2; color: #991b1b; }
     .pill-yellow { background: #fef3c7; color: #92400e; }
     .pill-green  { background: #dcfce7; color: #166534; }
+    .tag-demo { background:#fef3c7; color:#92400e; font-size:10px; font-weight:600; padding:1px 6px; border-radius:4px; letter-spacing:.03em; }
     .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
     @keyframes pulse-slow { 0%,100% { opacity: 1 } 50% { opacity: 0.4 } }
     .pulse { animation: pulse-slow 1.4s ease-in-out infinite; }
+    [x-cloak] { display:none !important; }
   </style>
+  <link rel="stylesheet" href="/static/verity.css?v=3" />
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen" x-data="facility()" x-init="init()">
+<body class="bg-slate-50 text-slate-900 min-h-screen" x-data="facility()" x-init="init()" x-cloak>
   <header class="bg-white border-b border-slate-200">
-    <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+    <div class="max-w-5xl mx-auto px-6 py-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <div class="text-xs tracking-wider text-slate-500 uppercase">Verity Care</div>
-        <div class="text-xl font-semibold">Facility Operator</div>
+        <div class="vc-eyebrow">Step 1 · Nursing home operator</div>
+        <h1 class="text-3xl mt-2">Upload this month's pharmacy invoice</h1>
+        <p class="text-sm text-slate-600 mt-2 max-w-2xl">The photo is pinned to IPFS and the line items are signed on-chain under the facility's wallet. The Investigator's medicine checks update for that month.</p>
       </div>
-      <div class="flex items-center gap-4">
+      <div class="flex items-center gap-3 text-sm">
         <select x-model="selected" @change="onFacilityChange()"
-                class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white">
+                class="border border-slate-200 rounded h-10 px-3 text-sm bg-white">
           <template x-for="f in facilities" :key="f.id">
-            <option :value="f.id" x-text="f.name"></option>
+            <option :value="f.id" x-text="f.name" :selected="f.id === selected"></option>
           </template>
         </select>
-        <span class="text-xs text-slate-500">
-          on-chain: <span x-text="chain.chain || 'offline'" :class="chain.ok ? 'text-green-700 font-medium' : 'text-red-600'"></span>
+        <span class="inline-flex items-center gap-2 text-xs text-slate-600 border border-slate-200 rounded h-10 px-3 bg-white">
+          <span class="w-2 h-2 rounded-full" :class="chain.ok ? 'dot-green' : 'dot-red'"></span>
+          <span class="mono" x-text="chain.chain || 'offline'"></span>
         </span>
       </div>
     </div>
@@ -41,24 +47,30 @@
 
   <main class="max-w-5xl mx-auto px-6 py-6 space-y-6">
     <!-- Upload card -->
-    <section class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-      <div class="flex items-start justify-between mb-4">
+    <section class="bg-white border border-slate-200 rounded p-6">
+      <div class="flex items-start justify-between mb-5">
         <div>
-          <h2 class="text-lg font-semibold">Monthly inventory snapshot</h2>
-          <p class="text-sm text-slate-600">
-            Upload your pharmacy invoice / cabinet photo. We pin it to IPFS, attest the parsed line items on-chain under your facility wallet.
-          </p>
+          <h2 class="text-lg">Monthly pharmacy invoice <span class="tag-demo">DEMO</span></h2>
+          <!-- Where you are in the upload: photo → line items → signed -->
+          <ol class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <template x-for="(st, i) in ['Choose the invoice photo', 'Check the line items', 'Sign on-chain']" :key="i">
+              <li class="flex items-center gap-2">
+                <span class="mono w-5 h-5 inline-flex items-center justify-center border rounded"
+                      :class="uploadStage() > i ? 'bg-navy-600 border-navy-600 text-white' : (uploadStage() === i ? 'border-navy-600 text-navy-600' : 'border-slate-200 text-slate-400')"
+                      x-text="uploadStage() > i ? '✓' : i + 1"></span>
+                <span :class="uploadStage() >= i ? 'text-slate-900 font-medium' : 'text-slate-400'" x-text="st"></span>
+                <span x-show="i < 2" class="text-slate-300 px-1">—</span>
+              </li>
+            </template>
+          </ol>
         </div>
         <div class="text-right text-xs text-slate-500 flex flex-col items-end gap-1">
           <label class="flex items-center gap-2">
-            period
+            month
             <select x-model="period" @change="onPeriodChange()"
                     class="mono bg-white border border-slate-300 rounded px-2 py-1 text-xs">
               <template x-for="p in availablePeriods" :key="p">
-                <option :value="p" x-text="p"></option>
-              </template>
-              <template x-if="!availablePeriods.length">
-                <option :value="period" x-text="period"></option>
+                <option :value="p" x-text="p + (loadedPeriods.includes(p) ? ' (on file)' : '')" :selected="p === period"></option>
               </template>
             </select>
           </label>
@@ -79,12 +91,12 @@
           </label>
         </div>
 
-        <!-- Step 1: pick a photo to parse -->
-        <div class="border-2 border-dashed border-slate-300 rounded-lg p-5 text-sm">
+        <!-- Step 1: pick the invoice photo -->
+        <div class="border border-dashed border-slate-300 rounded p-5 text-sm bg-slate-50">
           <div class="flex items-center justify-between mb-3">
             <div>
-              <div class="font-medium text-slate-700">Receipt / cabinet photo</div>
-              <div class="text-xs text-slate-500">JPG or PNG, up to 10 MB</div>
+              <div class="font-medium text-slate-700">Invoice photo</div>
+              <div class="text-xs text-slate-500">JPG or PNG, up to 10 MB. Location and camera data are removed before upload.</div>
             </div>
             <input type="file" accept="image/*" x-ref="file" @change="onFile()"
                    class="text-xs text-slate-600">
@@ -97,28 +109,29 @@
           </template>
         </div>
 
-        <!-- Step 2: parsed line items — editable BEFORE anchoring -->
+        <!-- Step 2: line items, editable BEFORE signing -->
         <template x-if="parsed">
           <div class="border border-slate-200 rounded-lg p-4 bg-slate-50 text-sm">
             <div class="flex items-center justify-between mb-2">
               <div>
-                <div class="text-xs tracking-wider uppercase text-slate-500">parsed line items</div>
-                <div class="text-xs text-slate-500">edit any row before anchoring; receipt total recomputes live</div>
+                <div class="text-xs tracking-wider uppercase text-slate-500">line items</div>
+                <div class="text-xs text-slate-500">From this month's demo invoice file (not read from the photo). Edit any row before signing.</div>
               </div>
               <div class="text-xs text-slate-500">
                 invoice
                 <input x-model="parsed.invoice_ref"
-                       class="mono bg-white border border-slate-300 rounded px-1 py-0.5 w-32 text-xs">
+                       class="mono bg-white border border-slate-300 rounded px-1 py-0.5 w-36 text-xs">
                 · supplier
                 <input x-model="parsed.supplier"
-                       class="bg-white border border-slate-300 rounded px-1 py-0.5 w-40 text-xs">
+                       class="bg-white border border-slate-300 rounded px-1 py-0.5 w-56 text-xs">
               </div>
             </div>
             <table class="w-full text-xs">
               <thead class="text-slate-500">
                 <tr>
                   <th class="text-left py-1">drug</th>
-                  <th class="text-right py-1">qty</th>
+                  <th class="text-left py-1">NDC</th>
+                  <th class="text-right py-1">qty (packs)</th>
                   <th class="text-right py-1">unit price</th>
                   <th class="text-right py-1">line total</th>
                   <th class="w-6"></th>
@@ -127,12 +140,14 @@
               <tbody>
                 <template x-for="(li, idx) in parsed.line_items" :key="idx">
                   <tr class="border-t border-slate-200">
-                    <td class="py-1 capitalize">
-                      <input x-model="li.drug"
-                             class="bg-white border border-slate-200 rounded px-1 py-0.5 text-xs w-40 capitalize">
+                    <td class="py-1">
+                      <select x-model="li.medicine_id" class="bg-white border border-slate-200 rounded px-1 py-0.5 text-xs w-56">
+                        <template x-for="m in medicines" :key="m.id"><option :value="m.id" x-text="m.name + ' ' + m.strength" :selected="m.id === li.medicine_id"></option></template>
+                      </select>
                     </td>
+                    <td class="mono text-slate-500 whitespace-nowrap" x-text="medNdc(li.medicine_id)"></td>
                     <td class="text-right">
-                      <input type="number" step="1" min="0" x-model.number="li.qty"
+                      <input type="number" step="any" min="0" x-model.number="li.qty"
                              @input="recalc(li)"
                              class="mono bg-white border border-slate-200 rounded px-1 py-0.5 text-xs w-20 text-right">
                     </td>
@@ -150,7 +165,7 @@
                   </tr>
                 </template>
                 <tr class="border-t-2 border-slate-300 font-semibold">
-                  <td colspan="3" class="text-right py-1 pr-2">receipt total</td>
+                  <td colspan="4" class="text-right py-1 pr-2">invoice total</td>
                   <td class="text-right mono" x-text="'$' + parsedTotal().toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})"></td>
                   <td></td>
                 </tr>
@@ -167,62 +182,71 @@
           <template x-if="error">
             <div class="text-sm text-red-700" x-text="error"></div>
           </template>
+          <template x-if="done">
+            <div class="text-sm text-green-700">
+              <span x-text="done"></span>
+              <a :href="'/investigator?facility=' + encodeURIComponent(selected) + '#tab=spending'" class="text-blue-600 hover:underline ml-1">Open in the Investigator →</a>
+            </div>
+          </template>
           <template x-if="parsed">
             <button type="button" @click="resetParse()"
                     class="text-xs border border-slate-300 rounded px-3 py-2 hover:bg-slate-50">
               start over
             </button>
           </template>
-          <button type="submit" :disabled="busy || !preview"
-                  class="bg-slate-900 text-white rounded px-4 py-2 text-sm font-medium hover:bg-slate-700 disabled:bg-slate-400">
+          <button data-chain-write type="submit" :disabled="busy || !preview"
+                  class="btn">
             <span x-text="primaryLabel()"></span>
           </button>
         </div>
       </form>
     </section>
 
-    <!-- Snapshot history -->
-    <section class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+    <!-- Invoice history -->
+    <section class="bg-white border border-slate-200 rounded p-6">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold">Snapshot history</h2>
+        <h2 class="text-lg">Invoice history</h2>
         <button @click="loadSnapshots()" class="text-xs text-slate-600 hover:text-slate-900 border border-slate-200 rounded px-2 py-1">refresh</button>
       </div>
       <template x-if="!snapshots.length">
-        <div class="text-sm text-slate-500">No snapshots yet for this facility. Upload one above.</div>
+        <div class="text-sm text-slate-500">No invoices yet for this facility. Upload one above.</div>
       </template>
       <div class="space-y-3">
-        <template x-for="s in snapshots" :key="s.tx_hash">
+        <template x-for="s in snapshots" :key="s.id">
           <article class="border border-slate-200 rounded-lg p-4 flex gap-4">
             <template x-if="s.image_url">
               <a :href="s.image_url" target="_blank" class="shrink-0">
-                <img :src="s.image_url" class="w-24 h-24 object-cover rounded border border-slate-200" alt="snapshot">
+                <img :src="s.image_url" class="w-24 h-24 object-cover rounded border border-slate-200" alt="invoice photo">
               </a>
             </template>
             <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-medium" x-text="s.period"></span>
-                <template x-if="s.block_number">
+                <span class="mono text-xs text-slate-500" x-text="s.invoice_no"></span>
+                <span class="tag-demo">DEMO</span>
+                <template x-if="s.tx_hash && s.block_number">
                   <span class="text-xs pill-green px-2 py-0.5 rounded">✓ on-chain · block <span x-text="s.block_number"></span></span>
                 </template>
-                <template x-if="!s.block_number && !s.mocked">
+                <template x-if="s.tx_hash && !s.block_number && s.explorer_url">
                   <span class="text-xs pill-yellow px-2 py-0.5 rounded pulse">⏳ anchoring…</span>
                 </template>
-                <template x-if="s.mocked">
+                <template x-if="s.tx_hash && !s.explorer_url">
                   <span class="text-xs pill-yellow px-2 py-0.5 rounded">on-chain (mock)</span>
                 </template>
-                <span class="text-xs text-slate-500">signer <span class="font-medium text-slate-700" x-text="s.signer_role || 'facility'"></span></span>
+                <template x-if="!s.tx_hash">
+                  <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">not signed yet</span>
+                </template>
                 <span class="text-xs text-slate-400 ml-auto mono" x-text="short(s.tx_hash)"></span>
               </div>
               <div class="mt-1 text-sm text-slate-600">
-                <span class="font-medium" x-text="s.supplier || 'supplier?'"></span>
-                · <span x-text="s.line_items ? s.line_items.length + ' line items' : '-'"></span>
-                · <span x-text="s.receipt_total ? '$' + s.receipt_total.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) : '-'"></span>
+                <span class="font-medium" x-text="s.supplier_label"></span>
+                · <span x-text="s.lines.length + ' line items'"></span>
+                · <span x-text="'$' + s.total.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})"></span>
               </div>
               <div class="mt-1 text-xs flex gap-3 flex-wrap text-slate-500">
                 <template x-if="s.explorer_url"><a :href="s.explorer_url" target="_blank" class="text-blue-600 hover:underline">Basescan ↗</a></template>
-                <template x-if="s.metadata_url"><a :href="s.metadata_url" target="_blank" class="text-blue-600 hover:underline">IPFS metadata ↗</a></template>
                 <template x-if="s.image_url"><a :href="s.image_url" target="_blank" class="text-blue-600 hover:underline">IPFS photo ↗</a></template>
-                <span class="mono" x-text="'claim ' + short(s.claim_hash)"></span>
+                <a :href="'/investigator?facility=' + encodeURIComponent(selected) + '#tab=spending'" class="text-blue-600 hover:underline">Investigator →</a>
               </div>
             </div>
           </article>
@@ -232,29 +256,33 @@
   </main>
 
 <script>
+const GATEWAY = 'https://gateway.pinata.cloud/ipfs/';
 function facility() {
   return {
     facilities: [],
     selected: null,
     chain: {ok: false, chain: '?'},
-    period: new Date().toISOString().slice(0,7),
-    availablePeriods: [],   // discovered from backend per facility
+    medicines: [],
+    period: '',
+    availablePeriods: [],   // months with a demo invoice file
+    loadedPeriods: [],      // months already on file
     form: { staff_pseudonym: 'FACILITY-ADMIN' },
-    preview: null,          // data URL for <img>
-    parsed: null,           // {line_items:[], invoice_ref, supplier} once "parse" click fires
-    busy: false,            // true during either parse or anchor
+    preview: null,          // data URL (re-encoded: no EXIF)
+    parsed: null,           // {line_items:[], invoice_ref, supplier, date} once line items are loaded
+    busy: false,
     error: null,
+    done: null,
     snapshots: [],
 
     async init() {
       try { this.chain = await fetch('/chain/health').then(r=>r.json()); } catch(_){}
       try {
-        this.facilities = await fetch('/facilities').then(r=>r.json());
+        this.medicines = await fetch('/facility/api/medicines').then(r => r.json());
+        this.facilities = (await fetch('/facility/api/facilities').then(r=>r.json())).filter(f => f.has_demo_data);
         const q = new URLSearchParams(location.search).get('facility');
-        // Default to Mi Casa (demo facility) when no ?facility= in the URL.
-        const preferred = this.facilities.find(f => f.id === 'mi-casa-life-care-az')
-                        || this.facilities[0];
-        this.selected = q || (preferred && preferred.id);
+        // Havasu Nursing Center is the demo facility.
+        const preferred = this.facilities.find(f => f.id === 'havasu-nursing-center-az') || this.facilities[0];
+        this.selected = (this.facilities.find(f => f.id === q) || preferred || {}).id;
         await this.onFacilityChange();
       } catch(e) { this.error = 'failed to load facilities'; }
     },
@@ -263,6 +291,7 @@ function facility() {
       const f = this.facilities.find(x => x.id === this.selected);
       return f ? f.name : '';
     },
+    medNdc(id) { return (this.medicines.find(m => m.id === id) || {}).ndc_display || ''; },
 
     async onFacilityChange() {
       history.replaceState(null, '', '?facility=' + encodeURIComponent(this.selected));
@@ -270,20 +299,15 @@ function facility() {
       await Promise.all([this.loadPeriods(), this.loadSnapshots()]);
     },
 
-    async onPeriodChange() {
-      this.resetParse();
-    },
+    async onPeriodChange() { this.resetParse(); },
 
     async loadPeriods() {
       try {
-        const r = await fetch('/facility/inventory/periods/' + encodeURIComponent(this.selected));
-        const j = r.ok ? await r.json() : {periods: []};
-        this.availablePeriods = j.periods || [];
-        // Default to the latest available period; if none staged, keep whatever
-        // the form currently shows (today's YYYY-MM).
-        if (this.availablePeriods.length) {
-          this.period = this.availablePeriods[this.availablePeriods.length - 1];
-        }
+        const files = await fetch('/facility/api/' + encodeURIComponent(this.selected) + '/demo-invoices').then(r => r.json());
+        this.availablePeriods = files.map(f => f.period);
+        this.loadedPeriods = files.filter(f => f.loaded).map(f => f.period);
+        // Default to the first month not yet on file (the one the demo uploads), else the latest.
+        this.period = (files.find(f => !f.loaded) || files[files.length - 1] || {}).period || '';
       } catch(_) { this.availablePeriods = []; }
     },
 
@@ -296,144 +320,99 @@ function facility() {
 
     async loadSnapshots() {
       try {
-        const r = await fetch('/facility/inventory?facility_id=' + encodeURIComponent(this.selected));
-        const rows = r.ok ? await r.json() : [];
-        this.snapshots = rows;
-        for (let i = 0; i < this.snapshots.length; i++) {
-          const rec = this.snapshots[i];
-          if (rec.tx_hash && !rec.block_number && !rec.mocked) this.pollTx(i);
-        }
+        const j = await fetch('/facility/api/' + encodeURIComponent(this.selected) + '/invoices').then(r => r.json());
+        const old = Object.fromEntries(this.snapshots.map(s => [s.id, s.block_number]));
+        this.snapshots = (j.invoices || []).map(iv => ({ ...iv, block_number: old[iv.id] || null,
+          image_url: iv.photo_cid ? GATEWAY + iv.photo_cid : null }));
+        this.snapshots.forEach(s => { if (s.tx_hash && s.explorer_url && !s.block_number) this.pollTx(s.tx_hash); });
       } catch(_) { this.snapshots = []; }
     },
 
-    onFile() {
+    async onFile() {
       const f = this.$refs.file.files[0];
-      // A fresh file invalidates any prior parse.
-      this.parsed = null;
-      this.error = null;
+      this.parsed = null; this.error = null; this.done = null;
       if (!f) { this.preview = null; return; }
-      const reader = new FileReader();
-      reader.onload = e => this.preview = e.target.result;
-      reader.readAsDataURL(f);
+      try { this.preview = await reencode(f, 1600); } catch (_) { this.error = 'could not read that image'; }
     },
 
-    // One button, two behaviors: first click → parse; second click → anchor.
+    // One button, two behaviors: first click → load line items; second click → sign & record.
     async onPrimary() {
       if (this.busy) return;
       if (!this.parsed) await this.parse();
       else              await this.commit();
     },
 
+    // 0 = choose photo, 1 = photo chosen (load line items), 2 = line items ready to sign, 3 = signed.
+    uploadStage() {
+      if (this.done) return 3;
+      if (this.parsed) return 2;
+      return this.preview ? 1 : 0;
+    },
     primaryLabel() {
-      if (this.busy)    return this.parsed ? 'Pinning & anchoring…' : 'Parsing…';
-      if (!this.parsed) return 'Parse photo';
-      return 'Sign & anchor on-chain';
+      if (this.busy)    return this.parsed ? 'Pinning & recording…' : 'Loading line items…';
+      if (!this.parsed) return 'Load line items';
+      return 'Sign & record on-chain';
     },
 
-    // Step 1: upload photo, hit the server's parse endpoint, render the result
-    // into an editable `parsed` object. NOTHING anchors here.
+    // Step 1: line items for this month from the demo invoice file. Nothing is recorded here.
     async parse() {
-      const file = this.$refs.file?.files[0];
-      if (!file) { this.error = 'pick a photo first'; return; }
+      if (!this.preview) { this.error = 'pick a photo first'; return; }
       this.busy = true;
       this.error = null;
       try {
-        const fd = new FormData();
-        fd.append('facility_id', this.selected);
-        fd.append('period', this.period);
-        fd.append('image', file);
-        const r = await fetch('/facility/inventory/parse', { method:'POST', body: fd });
-        if (!r.ok) throw new Error('parse failed: ' + r.status);
+        const r = await fetch('/facility/api/' + encodeURIComponent(this.selected) + '/demo-invoices/' + this.period);
+        if (!r.ok) throw new Error('no demo invoice for ' + this.period);
         const j = await r.json();
-        // Normalize into editable rows; ensure each has a numeric total.
-        const items = (j.line_items || []).map(li => ({
-          drug:       li.drug || '',
-          qty:        Number(li.qty) || 0,
-          unit_price: Number(li.unit_price) || 0,
-          total:      Number(li.total) || (Number(li.qty) * Number(li.unit_price)) || 0,
-        }));
         this.parsed = {
-          invoice_ref: j.invoice_ref || '',
-          supplier:    j.supplier    || '',
-          line_items:  items,
-          // keep the photo CID server returned so commit() reuses it (one pin, not two).
-          image_cid:   j.image_cid,
-          image_sha256: j.image_sha256,
-          image_mime:  j.image_mime,
+          invoice_ref: j.invoice_no, supplier: j.supplier_label, date: j.date,
+          line_items: j.lines.map(li => ({ medicine_id: li.medicine_id, qty: li.qty_packs, unit_price: li.unit_price,
+                                           total: +(li.qty_packs * li.unit_price).toFixed(2) })),
         };
-      } catch(e) {
-        this.error = e.message || String(e);
-      }
+      } catch(e) { this.error = e.message || String(e); }
       this.busy = false;
     },
 
-    // Step 2: operator-edited `parsed` → canonical envelope → IPFS → facility-signed chain commit.
+    // Step 2: save the edited invoice (replaces one with the same number) → IPFS photo → facility-signed chain record.
     async commit() {
       if (!this.parsed) return;
       this.busy = true;
       this.error = null;
       try {
-        // Normalize numbers and recompute totals one last time before hashing.
-        const line_items = this.parsed.line_items
-          .filter(li => li.drug && li.qty > 0 && li.unit_price >= 0)
-          .map(li => ({
-            drug:       String(li.drug).trim(),
-            qty:        Number(li.qty),
-            unit_price: Number(li.unit_price),
-            total:      +(Number(li.qty) * Number(li.unit_price)).toFixed(2),
-          }));
         const body = {
-          facility_id:     this.selected,
-          period:          this.period,
-          staff_pseudonym: this.form.staff_pseudonym,
-          invoice_ref:     this.parsed.invoice_ref || '',
-          supplier:        this.parsed.supplier    || '',
-          line_items,
-          receipt_total:   +line_items.reduce((s, li) => s + li.total, 0).toFixed(2),
-          image_cid:       this.parsed.image_cid,
-          image_sha256:    this.parsed.image_sha256,
-          image_mime:      this.parsed.image_mime,
+          period: this.period, invoice_no: this.parsed.invoice_ref, supplier_label: this.parsed.supplier, date: this.parsed.date,
+          signer: this.form.staff_pseudonym,
+          lines: this.parsed.line_items.map(li => ({ medicine_id: li.medicine_id, qty_packs: Number(li.qty), unit_price: Number(li.unit_price) })),
+          photo_b64: this.preview, filename: 'invoice-' + this.period + '.jpg', mime: 'image/jpeg',
         };
-        const r = await fetch('/facility/inventory/commit', {
-          method:'POST',
-          headers: {'content-type':'application/json'},
-          body: JSON.stringify(body),
-        });
-        if (!r.ok) throw new Error('anchor failed: ' + r.status);
-        const resp = await r.json();
-        this.snapshots.unshift(resp);
-        if (!resp.block_number && !resp.mocked) this.pollTx(0);
+        const r = await fetch('/facility/api/' + encodeURIComponent(this.selected) + '/invoices/upload', {
+          method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.detail || ('upload failed: ' + r.status));
+        this.done = j.invoice_no + ' recorded' + (j.commit?.mocked ? ' (mock chain)' : ' on Base Sepolia') + '. The Investigator now includes it.';
         this.resetParse();
-      } catch(e) {
-        this.error = e.message || String(e);
-      }
+        await Promise.all([this.loadSnapshots(), this.loadPeriods()]);
+      } catch(e) { this.error = e.message || String(e); }
       this.busy = false;
     },
 
     // Editable-table helpers
-    recalc(li) {
-      li.total = +(Number(li.qty || 0) * Number(li.unit_price || 0)).toFixed(2);
-    },
+    recalc(li) { li.total = +(Number(li.qty || 0) * Number(li.unit_price || 0)).toFixed(2); },
     recalcAll() { (this.parsed?.line_items || []).forEach(li => this.recalc(li)); },
-    parsedTotal() {
-      return (this.parsed?.line_items || []).reduce((s, li) => s + (Number(li.total) || 0), 0);
-    },
+    parsedTotal() { return (this.parsed?.line_items || []).reduce((s, li) => s + (Number(li.total) || 0), 0); },
     addLineItem() {
       if (!this.parsed) return;
-      this.parsed.line_items.push({ drug: '', qty: 0, unit_price: 0, total: 0 });
+      this.parsed.line_items.push({ medicine_id: this.medicines[0]?.id, qty: 0, unit_price: 0, total: 0 });
     },
 
-    pollTx(idx) {
-      const tx = this.snapshots[idx]?.tx_hash;
-      if (!tx || this.snapshots[idx]?.block_number) return;
+    pollTx(tx) {
       let tries = 0;
       const t = setInterval(async () => {
         tries++;
         try {
           const r = await fetch('/chain/' + tx).then(r=>r.json());
           if (r.verified && r.block_number) {
-            const i = this.snapshots.findIndex(s => s.tx_hash === tx);
-            if (i >= 0) this.snapshots[i].block_number = r.block_number;
+            const s = this.snapshots.find(s => s.tx_hash === tx);
+            if (s) s.block_number = r.block_number;
             clearInterval(t);
           }
         } catch(_){}
@@ -443,6 +422,20 @@ function facility() {
 
     short(h) { return h ? (h.slice(0,10) + '…' + h.slice(-6)) : ''; },
   };
+}
+// Re-encode through a canvas: drops EXIF (location, camera) and keeps the upload small.
+function reencode(file, max) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.88));
+    };
+    img.onerror = rej; img.src = URL.createObjectURL(file);
+  });
 }
 </script>
 </body>

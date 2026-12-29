@@ -44,6 +44,10 @@ Every third-party API key / token / credential MUST have a matching `.env.exampl
 
 ## Current status
 
+**Update Dec 10, 2026 (Phase 5 built).** `/` is now a Home page with role cards; the Investigator moved to `/investigator` (Arizona overview of 140 homes, Known cases, facility view with Spending · Ownership · Guardian reports · Case file). The phantom-spend service (:8003) and the staffing endpoints are no longer used; the demo needs only the dashboard (:8000) and onchain (:8001). Details in `contexts/12-change-log.md`.
+
+**Updated Dec 9, 2026: see `contexts/11-arizona-live-flow-plan.md` (agreed, not yet built).** Arizona-first with live CMS facility, ownership and NADAC data; staffing is removed (Leo's module did not land); neutral "Review priority" wording for real facilities; guardian disputes use a fixed list of reasons. Where older text below conflicts, the Dec 9 plan wins.
+
 **Updated Nov 22 evening — see "Direction update" at the top of `contexts/01-project-brief.md`.** In short: one site, three views (investigator `/`, guardian `/guardian`, staff `/staff`) plus a sourced pitch page `/pitch`; chain is in (Base Sepolia); staffing is in (Leo). The paragraph below is the original locked text, kept for history.
 
 **LOCKED. Build phase starting.** *(original)*

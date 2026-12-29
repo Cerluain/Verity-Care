@@ -4,12 +4,13 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6 L90 22 V50 C90 72 72 90 50 94 C28 90 10 72 10 50 V22 Z' fill='%230f172a'/%3E%3Cpath d='M32 38 L50 72 L68 38' stroke='%23f8fafc' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Verity Care — Staff Check-in</title>
+  <title>Verity Care — Staff</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/static/theme.js?v=3"></script>
   <script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
-  <script src="/static/nav.js" defer></script>
+  <script src="/static/nav.js?v=4" defer></script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
+    
     .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
     .cat-medication { --c: #7c3aed; --bg: #f5f3ff; }
     .cat-meal       { --c: #d97706; --bg: #fffbeb; }
@@ -17,37 +18,57 @@
     .cat-vitals     { --c: #e11d48; --bg: #fff1f2; }
     .cat-activity   { --c: #059669; --bg: #ecfdf5; }
     .cat { border-left: 4px solid var(--c); background: var(--bg); }
-    .cat-dot { background: var(--c); }
+    .demo { background:#fef3c7; color:#92400e; font-size:10px; font-weight:600; padding:1px 6px; border-radius:4px; letter-spacing:.03em; }
+    .inp { border:1px solid #cbd5e1; border-radius:10px; padding:7px 10px; font-size:14px; background:#fff; }
+    .inp:focus { outline:none; box-shadow:0 0 0 2px #14b8a6; }
+    .card { background:#fff; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 1px 2px rgba(15,23,42,.05); }
+    .btn { background:#0d9488; color:#fff; border-radius:10px; padding:8px 14px; font-size:14px; font-weight:600; }
+    .btn:hover { background:#0f766e; } .btn:disabled { background:#94a3b8; }
+    .btn-ghost { border:1px solid #cbd5e1; border-radius:10px; padding:6px 12px; font-size:13px; color:#334155; background:#fff; }
+    .btn-ghost:hover { background:#f1f5f9; }
+    [x-cloak] { display:none !important; }
+    @keyframes flash { from { background:#ccfbf1 } to { background:#fff } }
+    .flash { animation: flash 1.6s ease-out; }
   </style>
+  <link rel="stylesheet" href="/static/verity.css?v=3" />
 </head>
-<body class="bg-gradient-to-b from-teal-50 to-slate-50 text-slate-900 min-h-screen">
-<div x-data="staffApp()" x-init="init()" class="max-w-md mx-auto px-4 pt-5 pb-28">
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+<div x-data="staffApp()" x-init="init()" x-cloak class="max-w-5xl mx-auto px-4 pt-5 pb-24">
 
-  <!-- Brand -->
-  <div class="flex items-center gap-2 mb-5">
-    <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center text-lg">🩺</div>
+  <!-- Page header / who is signed in -->
+  <div class="flex flex-wrap items-end gap-4 pt-4 pb-6 mb-6 border-b border-slate-200">
     <div>
-      <div class="font-semibold leading-tight">Verity Care · Staff</div>
-      <div class="text-xs text-slate-500">Mi Casa Nursing Center</div>
+      <div class="vc-eyebrow">Step 2 · Care staff · Havasu Nursing Center, Lake Havasu City AZ</div>
+      <h1 class="text-3xl mt-2">Log care with a photo</h1>
+      <p class="text-sm text-slate-600 mt-2 max-w-xl">Pick the resident and the task, photograph the tray or medication cup. The family sees it at once.</p>
     </div>
-    <template x-if="me"><button @click="logout()" class="ml-auto text-xs text-slate-500 underline">Switch staff</button></template>
+    <template x-if="me">
+      <div class="ml-auto flex items-center gap-3">
+        <div class="text-right hidden sm:block">
+          <div class="text-sm font-semibold" x-text="me.staff.name"></div>
+          <div class="text-xs text-slate-500"><span x-text="me.staff.role_label"></span> · <span class="mono" x-text="me.staff.id"></span></div>
+        </div>
+        <div class="w-10 h-10 rounded-full bg-navy-600 text-white flex items-center justify-center font-semibold" x-text="me.staff.name[0]"></div>
+        <button @click="logout()" class="text-xs text-slate-500 underline">Switch</button>
+      </div>
+    </template>
   </div>
 
-  <!-- STEP 1: login -->
+  <!-- SIGN IN -->
   <template x-if="!me">
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+    <div class="card p-6 max-w-md mx-auto">
       <div class="text-lg font-semibold">Sign in with your staff ID</div>
-      <div class="text-sm text-slate-500">Your residents and today's tasks will load.</div>
-      <input x-model="idInput" @keydown.enter="login()" placeholder="e.g. RN-1187"
+      <div class="text-sm text-slate-500">Your residents, today's tasks and the facility records load.</div>
+      <input x-model="idInput" @keydown.enter="login()" placeholder="e.g. LPN-0412"
              class="mt-4 w-full border border-slate-300 rounded-xl px-4 py-3 mono text-lg uppercase focus:outline-none focus:ring-2 focus:ring-teal-500">
       <button @click="login()" class="mt-3 w-full bg-teal-600 hover:bg-teal-700 text-white rounded-xl py-3 font-semibold">Continue</button>
       <template x-if="err"><div class="mt-2 text-sm text-red-600" x-text="err"></div></template>
-      <div class="mt-5 text-xs text-slate-500">Demo staff</div>
-      <div class="grid grid-cols-2 gap-2 mt-1">
-        <template x-for="d in demoStaff">
+      <div class="mt-5 text-xs text-slate-500">Demo staff at this facility <span class="demo ml-1">DEMO</span></div>
+      <div class="grid grid-cols-1 gap-2 mt-1">
+        <template x-for="d in demoStaff" :key="d.id">
           <button @click="idInput = d.id; login()" class="text-left bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl px-3 py-2">
             <div class="font-semibold text-sm" x-text="d.name"></div>
-            <div class="mono text-xs text-slate-500" x-text="d.role + ' · ' + d.id"></div>
+            <div class="mono text-xs text-slate-500" x-text="d.role_label + ' · ' + d.id"></div>
           </button>
         </template>
       </div>
@@ -56,111 +77,505 @@
 
   <template x-if="me">
     <div class="space-y-4">
-      <!-- Who am I -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3">
-        <div class="w-11 h-11 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center font-semibold" x-text="me.staff.name[0]"></div>
-        <div class="flex-1">
-          <div class="font-semibold" x-text="me.staff.name"></div>
-          <div class="text-xs text-slate-500"><span x-text="me.staff.role_label"></span> · <span class="mono" x-text="me.staff.id"></span> · <span x-text="me.staff.shift"></span></div>
-        </div>
-        <div class="text-right text-xs text-slate-500">now<div class="mono text-base text-slate-800" x-text="to12(me.demo_time)"></div></div>
+      <!-- Tabs -->
+      <div class="card p-1 flex gap-1 text-sm font-medium">
+        <template x-for="t in tabs" :key="t.id">
+          <button @click="setTab(t.id)" class="flex-1 rounded-xl py-2.5 px-2"
+                  :class="tab === t.id ? 'bg-teal-600 text-white shadow' : 'text-slate-600 hover:bg-slate-50'">
+            <span x-text="t.label"></span>
+            <span class="opacity-70 font-normal" x-text="t.count()"></span>
+          </button>
+        </template>
       </div>
 
-      <!-- STEP 2: pick resident -->
-      <template x-if="!resident">
-        <div>
-          <div class="text-sm font-semibold text-slate-700 mb-2">Your residents today</div>
-          <div class="space-y-2">
-            <template x-for="r in me.residents" :key="r.id">
-              <button @click="openResident(r)" class="w-full text-left bg-white hover:bg-teal-50 border border-slate-200 rounded-2xl p-4 flex items-center gap-3 shadow-sm">
-                <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center font-semibold" x-text="r.name[0]"></div>
-                <div class="flex-1">
-                  <div class="font-medium" x-text="r.name + ' (synthetic)'"></div>
-                  <div class="text-xs text-slate-500" x-text="'Room ' + r.room + ' · age ' + r.age"></div>
+      <div x-show="msg" class="text-sm rounded-xl px-4 py-2.5" :class="msgErr ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-green-50 text-green-800 border border-green-200'">
+        <span x-text="msg"></span> <button class="ml-2 text-xs underline" @click="msg=''">dismiss</button>
+      </div>
+
+      <!-- ===================== CHECK-INS ===================== -->
+      <section x-show="tab === 'checkins'" class="grid grid-cols-1 lg:grid-cols-5 gap-4 items-start">
+        <!-- residents -->
+        <div class="lg:col-span-2 space-y-2" :class="resident ? 'hidden lg:block' : ''">
+          <div class="flex items-baseline justify-between">
+            <div class="text-sm font-semibold text-slate-700">Your residents today</div>
+            <div class="text-xs text-slate-500">now <span class="mono text-slate-800" x-text="to12(me.demo_time)"></span></div>
+          </div>
+          <template x-for="r in me.residents" :key="r.id">
+            <button @click="openResident(r)" class="w-full text-left card hover:border-teal-400 p-4 flex items-center gap-3"
+                    :class="resident && resident.resident.id === r.id ? 'ring-2 ring-teal-500' : ''">
+              <div class="w-11 h-11 rounded-full bg-navy-600 text-white flex items-center justify-center font-semibold" x-text="(r.display_id || '?')[0]"></div>
+              <div class="flex-1">
+                <div class="font-semibold flex items-center gap-2"><span x-text="r.display_id"></span> <span class="demo">DEMO</span></div>
+                <div class="text-xs text-slate-500" x-text="(r.number && r.number !== r.display_id ? r.number + ' · ' : '') + 'Room ' + r.room + ' · age ' + r.age"></div>
+              </div>
+              <template x-if="r.due"><span class="text-xs bg-amber-100 text-amber-800 rounded-full px-2 py-0.5 font-medium" x-text="r.due + ' to do'"></span></template>
+              <template x-if="!r.due && r.open"><span class="text-xs bg-slate-100 text-slate-600 rounded-full px-2 py-0.5" x-text="r.open + ' later'"></span></template>
+              <template x-if="!r.open"><span class="text-xs bg-green-100 text-green-800 rounded-full px-2 py-0.5">all done</span></template>
+            </button>
+          </template>
+        </div>
+
+        <!-- tasks -->
+        <div class="lg:col-span-3 space-y-3">
+          <template x-if="!resident">
+            <div class="card p-8 text-center text-sm text-slate-500 hidden lg:block">Pick a resident to see your tasks.</div>
+          </template>
+          <template x-if="resident">
+            <div class="space-y-3">
+              <button @click="closeResident()" class="text-sm text-teal-700 lg:hidden">← All residents</button>
+              <div class="card p-4">
+                <div class="font-semibold text-lg flex items-center gap-2"><span x-text="resident.resident.display_id"></span> <span class="demo">DEMO</span></div>
+                <div class="text-xs text-slate-500" x-text="(resident.resident.number && resident.resident.number !== resident.resident.display_id ? resident.resident.number + ' · ' : '') + 'Room ' + resident.resident.room"></div>
+                <template x-if="resident.allergies.length">
+                  <div class="mt-2 text-xs bg-red-50 text-red-700 rounded-lg px-2 py-1 inline-block">⚠️ Allergies: <span x-text="resident.allergies.join(', ')"></span></div>
+                </template>
+              </div>
+
+              <div class="text-sm font-semibold text-slate-700">Your tasks</div>
+              <template x-for="t in resident.tasks" :key="t.id">
+                <button @click="!['verified','verified_late','disputed'].includes(t.status) && (itemId = t.id)"
+                        class="w-full text-left rounded-xl p-3 cat flex items-center gap-3 shadow-sm"
+                        :class="['cat-' + t.category, itemId === t.id ? 'ring-2 ring-teal-600' : '', ['verified','verified_late'].includes(t.status) ? 'opacity-60' : '']">
+                  <span class="mono text-xs whitespace-nowrap" x-text="to12(t.time)"></span>
+                  <div class="flex-1">
+                    <div class="font-medium" x-text="t.title"></div>
+                    <div class="text-xs text-slate-600" x-text="t.detail"></div>
+                  </div>
+                  <span class="text-xs font-medium" :class="{verified:'text-green-700', verified_late:'text-green-700', due:'text-amber-700', delayed:'text-red-600', not_verified:'text-amber-700', upcoming:'text-slate-500', disputed:'text-red-700'}[t.status]"
+                        x-text="{verified:'✓ done', verified_late:'✓ done (late)', due:'due now', delayed:'✗ not verified', not_verified:'due', upcoming:'later', disputed:'disputed'}[t.status]"></span>
+                </button>
+              </template>
+              <template x-if="!resident.tasks.length"><div class="text-sm text-slate-500">No tasks for your role.</div></template>
+
+              <label class="block w-full text-center rounded-2xl py-4 font-semibold text-lg cursor-pointer shadow"
+                     :class="itemId ? 'bg-teal-600 text-white' : 'bg-slate-200 text-slate-400 pointer-events-none'">
+                📷 Take photo
+                <input type="file" accept="image/*" capture="environment" class="hidden" @change="onPhoto($event)">
+              </label>
+              <div class="text-xs text-slate-500 text-center -mt-1">Photograph the tray, medication cup or equipment: objects only, no faces. Location and camera data are removed before upload.</div>
+
+              <template x-if="preview">
+                <div class="card p-3 space-y-2">
+                  <img :src="preview" class="rounded-xl w-full max-h-80 object-contain bg-slate-50">
+                  <input x-model="note" placeholder="Optional note (e.g. ate about half)" class="w-full inp">
+                  <button data-chain-write @click="submit()" :disabled="busy" class="w-full bg-green-600 text-white rounded-xl py-3 font-semibold disabled:opacity-50"
+                          x-text="busy ? 'Uploading to IPFS & signing…' : 'Confirm check-in'"></button>
                 </div>
-                <template x-if="r.due"><span class="text-xs bg-amber-100 text-amber-800 rounded-full px-2 py-0.5 font-medium" x-text="r.due + ' to do'"></span></template>
-                <template x-if="!r.due && r.open"><span class="text-xs bg-slate-100 text-slate-600 rounded-full px-2 py-0.5" x-text="r.open + ' later'"></span></template>
-                <template x-if="!r.open"><span class="text-xs bg-green-100 text-green-800 rounded-full px-2 py-0.5">all done</span></template>
+              </template>
+
+              <template x-if="result">
+                <div class="bg-green-50 border border-green-200 rounded-2xl p-4 text-sm space-y-1">
+                  <div class="font-semibold text-green-800">✅ Checked in. The family sees it now.</div>
+                  <template x-if="result.tx_hash"><div class="mono text-xs text-slate-600 break-all">tx <span x-text="result.tx_hash"></span>
+                    <template x-if="result.explorer_url"><a :href="result.explorer_url" target="_blank" class="text-blue-600 underline"> Basescan ↗</a></template></div></template>
+                  <template x-if="result.metadata_cid"><div class="mono text-xs text-slate-600 break-all">IPFS <span x-text="result.metadata_cid"></span></div></template>
+                  <template x-if="!result.tx_hash"><div class="text-amber-700 text-xs">Saved, but the on-chain service is offline. Not anchored yet.</div></template>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- ===================== RESIDENTS & MEDS ===================== -->
+      <section x-show="tab === 'residents'" class="space-y-4">
+        <div class="card p-4">
+          <div class="flex items-baseline justify-between gap-3 flex-wrap mb-3">
+            <div class="font-semibold">Medicines in use</div>
+            <div class="text-xs text-slate-500">Tap one to see who is on it. The Investigator uses these orders to work out what residents need each month.</div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button @click="medFilter=''" class="btn-ghost" :class="!medFilter && 'ring-2 ring-teal-500'">All <span class="mono text-slate-500" x-text="residents.length"></span></button>
+            <template x-for="m in medsInUse()" :key="m.id">
+              <button @click="medFilter = medFilter===m.id ? '' : m.id" class="btn-ghost" :class="medFilter===m.id && 'ring-2 ring-teal-500'">
+                <span x-text="m.name"></span> <span class="mono text-slate-500" x-text="m.count"></span>
               </button>
             </template>
           </div>
         </div>
-      </template>
 
-      <!-- STEP 3: tasks for resident -->
-      <template x-if="resident">
-        <div class="space-y-3">
-          <button @click="resident = null; itemId = null; preview = null; refreshMe(); publish({ resident_id: null })" class="text-sm text-teal-700">← All residents</button>
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-            <div class="font-semibold text-lg" x-text="resident.resident.name + ' (synthetic)'"></div>
-            <div class="text-xs text-slate-500" x-text="'Room ' + resident.resident.room"></div>
-            <template x-if="resident.allergies.length">
-              <div class="mt-2 text-xs bg-red-50 text-red-700 rounded-lg px-2 py-1 inline-block">⚠️ Allergies: <span x-text="resident.allergies.join(', ')"></span></div>
-            </template>
-          </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <input x-model="q" placeholder="Find a resident (name or H-number)" class="inp flex-1 min-w-[12rem]">
+          <button @click="showAddRes = !showAddRes" class="btn" x-text="showAddRes ? 'Cancel' : '+ Add resident'"></button>
+        </div>
+        <form x-show="showAddRes" @submit.prevent="addResident()" class="card p-4 flex items-end gap-3 flex-wrap text-xs text-slate-500">
+          <div class="w-full text-slate-600">New residents get a generated H-number. No names or health records are stored. <span class="demo">DEMO</span></div>
+          <label class="flex flex-col">Age <input type="number" min="40" max="110" x-model.number="newRes.age" class="inp w-20 mt-1"></label>
+          <label class="flex flex-col">Room <input x-model="newRes.room" maxlength="8" class="inp w-24 mt-1" placeholder="e.g. 22A"></label>
+          <label class="flex flex-col">Admitted <input type="date" x-model="newRes.admitted" class="inp mt-1"></label>
+          <button class="btn" :disabled="busyF">Add resident</button>
+        </form>
 
-          <div class="text-sm font-semibold text-slate-700">Your tasks</div>
-          <template x-for="t in resident.tasks" :key="t.id">
-            <button @click="!['verified','verified_late','disputed'].includes(t.status) && (itemId = t.id)"
-                    class="w-full text-left rounded-xl p-3 cat flex items-center gap-3 shadow-sm"
-                    :class="['cat-' + t.category, itemId === t.id ? 'ring-2 ring-teal-600' : '', ['verified','verified_late'].includes(t.status) ? 'opacity-60' : '']">
-              <span class="mono text-xs whitespace-nowrap" x-text="to12(t.time)"></span>
-              <div class="flex-1">
-                <div class="font-medium" x-text="t.title"></div>
-                <div class="text-xs text-slate-600" x-text="t.detail"></div>
+        <div class="text-xs text-slate-500" x-text="shownResidents().length + ' residents shown · story residents first'"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <template x-for="r in shownResidents()" :key="r.id">
+            <div class="card p-4" :class="r.id === flashId && 'flash'">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold"
+                     :class="r.name ? 'bg-navy-600 text-white' : 'bg-slate-100 text-slate-600'"
+                     x-text="(r.name || 'H')[0]"></div>
+                <div class="flex-1">
+                  <div class="font-semibold flex items-center gap-2">
+                    <span x-text="r.name || r.display_id"></span>
+                    <span x-show="r.name" class="mono text-xs text-slate-400 font-normal" x-text="r.display_id"></span>
+                    <span x-show="r.added_here" class="text-[11px] text-green-700 font-normal">added here</span>
+                  </div>
+                  <div class="text-xs text-slate-500" x-text="'Room ' + r.room + ' · age ' + r.age"></div>
+                </div>
+                <a x-show="r.story" :href="'/guardian?resident=' + r.id" class="text-xs text-teal-700 hover:underline">Family view →</a>
+                <button x-show="!r.story" @click="removeResident(r)" class="text-xs text-slate-400 hover:text-red-600">remove</button>
               </div>
-              <span class="text-xs font-medium" :class="{verified:'text-green-700', verified_late:'text-green-700', due:'text-amber-700', delayed:'text-red-600', not_verified:'text-amber-700', upcoming:'text-slate-500', disputed:'text-red-700'}[t.status]"
-                    x-text="{verified:'✓ done', verified_late:'✓ done (late)', due:'due now', delayed:'✗ not verified', not_verified:'due', upcoming:'later', disputed:'disputed'}[t.status]"></span>
-            </button>
-          </template>
-          <template x-if="!resident.tasks.length"><div class="text-sm text-slate-500">No tasks for your role.</div></template>
-
-          <label class="block w-full text-center rounded-2xl py-4 font-semibold text-lg cursor-pointer shadow"
-                 :class="itemId ? 'bg-teal-600 text-white' : 'bg-slate-200 text-slate-400 pointer-events-none'">
-            📷 Take photo
-            <input type="file" accept="image/*" capture="environment" class="hidden" @change="onPhoto($event)">
-          </label>
-
-          <template x-if="preview">
-            <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2 shadow-sm">
-              <img :src="preview" class="rounded-xl w-full">
-              <input x-model="note" placeholder="Optional note (e.g. ate about half)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-              <button @click="submit()" :disabled="busy" class="w-full bg-green-600 text-white rounded-xl py-3 font-semibold disabled:opacity-50"
-                      x-text="busy ? 'Uploading to IPFS & signing…' : 'Confirm check-in'"></button>
-            </div>
-          </template>
-
-          <template x-if="result">
-            <div class="bg-green-50 border border-green-200 rounded-2xl p-4 text-sm space-y-1">
-              <div class="font-semibold text-green-800">✅ Checked in. The family sees it now.</div>
-              <template x-if="result.tx_hash"><div class="mono text-xs text-slate-600 break-all">tx <span x-text="result.tx_hash"></span>
-                <template x-if="result.explorer_url"><a :href="result.explorer_url" target="_blank" class="text-blue-600 underline"> Basescan ↗</a></template></div></template>
-              <template x-if="result.metadata_cid"><div class="mono text-xs text-slate-600 break-all">IPFS <span x-text="result.metadata_cid"></span></div></template>
-              <template x-if="!result.tx_hash"><div class="text-amber-700 text-xs">Saved, but the on-chain service is offline. Not anchored yet.</div></template>
+              <div class="flex flex-wrap gap-1.5 mt-3">
+                <template x-for="o in r.orders" :key="o.id">
+                  <span class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs"
+                        :class="medFilter===o.medicine_id ? 'bg-amber-100' : 'bg-slate-100'">
+                    <span class="font-medium" x-text="medName(o.medicine_id)"></span>
+                    <span class="text-slate-500" x-text="o.dose_text"></span>
+                    <button @click="removeOrder(o)" class="text-slate-400 hover:text-red-600 ml-0.5" title="stop this medication">✕</button>
+                  </span>
+                </template>
+                <span x-show="!r.orders.length" class="text-xs text-slate-400">no medication orders</span>
+              </div>
+              <button @click="openAdd = openAdd===r.id ? null : r.id" class="mt-2 text-xs text-teal-700 hover:underline"
+                      x-text="openAdd===r.id ? 'cancel' : '+ add medication'"></button>
+              <form x-show="openAdd===r.id" @submit.prevent="addOrder(r)" class="mt-2 flex items-end gap-2 flex-wrap text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <label class="flex flex-col">Medicine
+                  <select x-model="newOrder.medicine_id" class="inp mt-1">
+                    <template x-for="m in medicines" :key="m.id"><option :value="m.id" x-text="m.name + ' ' + m.strength"></option></template>
+                  </select></label>
+                <label class="flex flex-col">Dose (<span x-text="med(newOrder.medicine_id).dose_unit"></span>)
+                  <input type="number" step="any" min="0" x-model.number="newOrder.dose" class="inp w-20 mt-1"></label>
+                <label class="flex flex-col">Times a day
+                  <select x-model.number="newOrder.doses_per_day" class="inp mt-1">
+                    <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                  </select></label>
+                <button class="btn" :disabled="busyF">Add</button>
+                <span class="text-slate-400 w-full">NDC <span class="mono" x-text="med(newOrder.medicine_id).ndc_display"></span></span>
+              </form>
             </div>
           </template>
         </div>
-      </template>
-      <div class="text-xs text-slate-400">Demo: photograph a prop or a teammate, never a real resident.</div>
+      </section>
+
+      <!-- ===================== INVOICES ===================== -->
+      <section x-show="tab === 'invoices'" class="space-y-4">
+        <!-- Upload an invoice photo (same flow as the Facility page) -->
+        <div class="card p-4">
+          <div class="flex items-start gap-3 flex-wrap">
+            <div class="flex-1 min-w-[16rem]">
+              <div class="font-semibold">📷 Upload an invoice photo <span class="demo">DEMO</span></div>
+              <p class="text-xs text-slate-500 mt-1">Take a photo of this month's pharmacy invoice. It is pinned to IPFS, the line items are signed and recorded on-chain, and the Investigator's medicine checks update for that month.</p>
+            </div>
+            <label class="text-xs text-slate-500 flex items-center gap-2">Month
+              <select x-model="up.period" @change="upReset(true)" class="inp mono">
+                <template x-for="d in demoFiles" :key="d.period">
+                  <option :value="d.period" x-text="monthName(d.period) + (d.loaded ? ' (on file)' : '')" :selected="d.period === up.period"></option>
+                </template>
+              </select></label>
+          </div>
+          <div class="mt-3 border-2 border-dashed border-slate-300 rounded-xl p-4 flex items-center gap-4 flex-wrap">
+            <template x-if="up.preview"><img :src="up.preview" class="max-h-40 rounded-lg border border-slate-200" alt="invoice photo preview"></template>
+            <div class="text-sm">
+              <input type="file" accept="image/*" capture="environment" x-ref="upFile" @change="upPick($event)" class="text-xs">
+              <div class="text-xs text-slate-500 mt-1">JPG or PNG. Location and camera data are removed before upload.</div>
+            </div>
+          </div>
+          <template x-if="up.parsed">
+            <div class="mt-3 border border-slate-200 rounded-xl p-3 bg-slate-50 text-sm">
+              <div class="flex items-center gap-2 flex-wrap text-xs text-slate-500 mb-2">
+                <span class="uppercase tracking-wider">Line items</span>
+                <span>· from this month's demo invoice file (not read from the photo). Edit any row before signing.</span>
+                <span class="ml-auto">Invoice <input x-model="up.parsed.invoice_no" class="inp mono w-32 text-xs"></span>
+                <span>Supplier <input x-model="up.parsed.supplier_label" class="inp w-52 text-xs"></span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs min-w-[34rem]">
+                  <thead class="text-slate-500"><tr>
+                    <th class="text-left py-1">Medicine</th><th class="text-left">NDC</th>
+                    <th class="text-right">Packs</th><th class="text-right">Price / pack</th><th class="text-right">Line total</th><th class="w-6"></th></tr></thead>
+                  <tbody>
+                    <template x-for="(li, i) in up.parsed.lines" :key="i">
+                      <tr class="border-t border-slate-200">
+                        <td class="py-1"><select x-model="li.medicine_id" class="inp text-xs w-56">
+                          <template x-for="m in medicines" :key="m.id"><option :value="m.id" x-text="m.name + ' ' + m.strength" :selected="m.id === li.medicine_id"></option></template>
+                        </select></td>
+                        <td class="mono text-slate-500 whitespace-nowrap" x-text="(medicines.find(m => m.id === li.medicine_id) || {}).ndc_display || ''"></td>
+                        <td class="text-right"><input type="number" step="any" min="0" x-model.number="li.qty_packs" class="inp w-20 text-right mono text-xs"></td>
+                        <td class="text-right"><input type="number" step="0.01" min="0" x-model.number="li.unit_price" class="inp w-24 text-right mono text-xs"></td>
+                        <td class="text-right mono" x-text="usd((li.qty_packs || 0) * (li.unit_price || 0))"></td>
+                        <td class="text-right"><button type="button" @click="up.parsed.lines.splice(i, 1)" class="text-slate-400 hover:text-red-600">✕</button></td>
+                      </tr>
+                    </template>
+                    <tr class="border-t-2 border-slate-300 font-semibold">
+                      <td colspan="4" class="text-right py-1 pr-2">Invoice total</td>
+                      <td class="text-right mono" x-text="usd(up.parsed.lines.reduce((s, l) => s + (l.qty_packs || 0) * (l.unit_price || 0), 0))"></td><td></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <button type="button" @click="up.parsed.lines.push({ medicine_id: medicines[0]?.id, qty_packs: 0, unit_price: 0 })" class="btn-ghost mt-2">+ add line</button>
+            </div>
+          </template>
+          <div class="mt-3 flex items-center gap-3 flex-wrap">
+            <template x-if="up.done"><span class="text-sm text-green-700"><span x-text="up.done"></span>
+              <a href="/investigator?facility=havasu-nursing-center-az#tab=spending" class="text-blue-600 hover:underline ml-1">Open in the Investigator →</a></span></template>
+            <template x-if="up.error"><span class="text-sm text-red-700" x-text="up.error"></span></template>
+            <button x-show="up.parsed" type="button" @click="upReset(true)" class="btn-ghost ml-auto">Start over</button>
+            <button data-chain-write type="button" @click="upPrimary()" class="btn" :class="up.parsed ? '' : 'ml-auto'" :disabled="up.busy || !up.preview"
+                    x-text="up.busy ? (up.parsed ? 'Pinning & recording…' : 'Loading line items…') : (up.parsed ? 'Sign & record on-chain' : 'Load line items')"></button>
+          </div>
+        </div>
+
+        <div class="card p-4">
+          <div class="font-semibold">Pharmacy invoices <span class="demo">DEMO</span></div>
+          <p class="text-xs text-slate-500 mt-1">Illustrative invoices written for Havasu. Prices are that month's real NADAC price × 1.284, the markup Havasu's own 2024 cost report shows for its related-party pharmacy. Loading one adds it to that month in the Investigator.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+            <template x-for="d in demoFiles" :key="d.file">
+              <div class="border rounded-xl p-3" :class="d.loaded ? 'border-green-200 bg-green-50' : 'border-slate-200'">
+                <div class="font-semibold" x-text="monthName(d.period)"></div>
+                <div class="mono text-xs text-slate-500" x-text="d.invoice_no"></div>
+                <div class="text-sm mt-1"><span class="mono font-semibold" x-text="usd(d.total)"></span> · <span x-text="d.lines + ' lines'"></span></div>
+                <div class="mt-2 flex items-center gap-2">
+                  <span x-show="d.loaded" class="text-xs text-green-700">✓ on file</span>
+                  <button @click="loadDemo(d)" class="ml-auto" :class="d.loaded ? 'btn-ghost' : 'btn'" :disabled="busyF" x-text="d.loaded ? 'Reload' : 'Load invoice'"></button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <div class="card p-4">
+          <button @click="showEntry=!showEntry" class="flex items-center gap-2 font-semibold w-full text-left">
+            <span x-text="showEntry ? '▾' : '▸'"></span> Enter an invoice by hand
+          </button>
+          <form x-show="showEntry" @submit.prevent="saveInvoice()" class="mt-4 space-y-3">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs text-slate-500">
+              <label class="flex flex-col">Month
+                <select x-model="entry.period" class="inp mt-1">
+                  <template x-for="p in periods" :key="p"><option :value="p" x-text="monthName(p)"></option></template>
+                </select></label>
+              <label class="flex flex-col">Invoice number <input x-model="entry.invoice_no" class="inp mt-1 mono" placeholder="e.g. INV-4471" required></label>
+              <label class="flex flex-col">Invoice date <input type="date" x-model="entry.date" class="inp mt-1"></label>
+              <label class="flex flex-col">Supplier <input x-model="entry.supplier_label" class="inp mt-1" placeholder="Pharmacy name" required></label>
+            </div>
+            <template x-for="(li, i) in entry.lines" :key="i">
+              <div class="flex items-end gap-2 flex-wrap text-xs text-slate-500 border-t border-slate-100 pt-2">
+                <label class="flex flex-col flex-1 min-w-[12rem]">Medicine
+                  <select x-model="li.medicine_id" class="inp mt-1">
+                    <template x-for="m in medicines" :key="m.id"><option :value="m.id" x-text="m.name + ' ' + m.strength + ' (' + m.pack + ')'"></option></template>
+                  </select></label>
+                <label class="flex flex-col">Packs <input type="number" min="0" step="any" x-model.number="li.qty_packs" class="inp w-20 mt-1 text-right mono"></label>
+                <label class="flex flex-col">Price / pack <input type="number" min="0" step="0.01" x-model.number="li.unit_price" class="inp w-24 mt-1 text-right mono"></label>
+                <div class="mono text-sm text-slate-800 w-24 text-right pb-2" x-text="usd((li.qty_packs||0) * (li.unit_price||0))"></div>
+                <button type="button" @click="entry.lines.splice(i,1)" class="text-slate-400 hover:text-red-600 pb-2">✕</button>
+              </div>
+            </template>
+            <div class="flex items-center gap-3">
+              <button type="button" @click="addLine()" class="btn-ghost">+ add line</button>
+              <span class="ml-auto text-sm">Total <b class="mono" x-text="usd(entryTotal())"></b></span>
+              <button class="btn" :disabled="busyF">Save invoice</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="flex items-baseline justify-between">
+          <div class="font-semibold">On file</div>
+          <a href="/investigator?facility=havasu-nursing-center-az#tab=spending" class="text-xs text-teal-700 hover:underline">See them in the Investigator →</a>
+        </div>
+        <div x-show="!invoices.length" class="text-sm text-slate-500">No invoices yet.</div>
+        <template x-for="iv in invoices" :key="iv.id">
+          <article class="card" :class="iv.id === flashId && 'flash'">
+            <div class="px-4 py-3 flex items-center gap-3 flex-wrap">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-semibold" x-text="monthName(iv.period)"></span>
+                  <span class="mono text-xs text-slate-600" x-text="iv.invoice_no"></span>
+                  <span class="demo" x-text="{manual: 'ENTERED BY HAND', upload: 'UPLOADED'}[iv.source] || 'DEMO INVOICE'"></span>
+                </div>
+                <div class="text-xs text-slate-500"><span x-text="iv.supplier_label"></span> · <span x-text="iv.lines.length + ' lines'"></span></div>
+              </div>
+              <template x-if="iv.photo_cid">
+                <a :href="'https://gateway.pinata.cloud/ipfs/' + iv.photo_cid" target="_blank" title="Invoice photo on IPFS" class="shrink-0">
+                  <img :src="'https://gateway.pinata.cloud/ipfs/' + iv.photo_cid" class="w-12 h-12 object-cover rounded-lg border border-slate-200" alt="invoice photo">
+                </a>
+              </template>
+              <div class="ml-auto text-right">
+                <div class="mono font-semibold" x-text="usd(iv.total)"></div>
+                <button @click="openInv[iv.id] = !openInv[iv.id]" class="text-xs text-teal-700 hover:underline" x-text="openInv[iv.id] ? 'hide lines' : 'show lines'"></button>
+              </div>
+            </div>
+            <div x-show="openInv[iv.id]" class="border-t border-slate-100 px-4 py-2 text-xs space-y-1">
+              <template x-for="l in iv.lines" :key="l.id">
+                <div class="flex gap-2"><span class="flex-1" x-text="l.name + ', ' + l.pack"></span>
+                  <span class="mono text-slate-500" x-text="l.qty_packs + ' × ' + usd(l.unit_price)"></span>
+                  <span class="mono w-20 text-right" x-text="usd(l.total)"></span></div>
+              </template>
+            </div>
+            <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50 rounded-b-2xl text-xs flex items-center gap-3 flex-wrap">
+              <template x-if="iv.tx_hash">
+                <span class="flex items-center gap-3 flex-wrap">
+                  <span class="text-green-700 font-medium">✓ Signed and recorded on-chain</span>
+                  <a x-show="iv.explorer_url" :href="iv.explorer_url" target="_blank" class="text-blue-600 hover:underline mono" x-text="short(iv.tx_hash) + ' ↗'"></a>
+                  <span x-show="!iv.explorer_url" class="mono text-slate-500" x-text="short(iv.tx_hash) + ' (mock chain)'"></span>
+                </span>
+              </template>
+              <template x-if="!iv.tx_hash">
+                <span class="flex items-center gap-2 flex-wrap">
+                  <label class="text-slate-500">Photo (optional): <input type="file" accept="image/*" @change="pickPhoto(iv, $event)" class="text-xs"></label>
+                  <button data-chain-write @click="anchor(iv)" class="btn" :disabled="anchoring===iv.id" x-text="anchoring===iv.id ? 'Recording…' : 'Sign & record on-chain'"></button>
+                </span>
+              </template>
+              <button @click="removeInvoice(iv)" class="ml-auto text-slate-400 hover:text-red-600">remove</button>
+            </div>
+          </article>
+        </template>
+      </section>
+
+      <!-- ===================== DISPUTED ===================== -->
+      <section x-show="tab === 'disputes'" class="space-y-3">
+        <div class="card p-4">
+          <div class="font-semibold">Disputed by families</div>
+          <div class="text-sm text-slate-500">When a family says a check-in didn't happen, it lands here and with the Director of Nursing. Reply with one of the fixed answers; the family sees it on their page. Reports on billed services also go to the state investigator.</div>
+        </div>
+        <div x-show="!disputes.length" class="card p-6 text-center text-sm text-slate-500">No family reports. 🎉</div>
+        <template x-for="d in disputes" :key="d.id">
+          <article class="card" :class="(d.id === flashId ? 'flash ' : '') + (d.response ? '' : 'border-red-200')">
+            <div class="p-4 flex gap-3 items-start">
+              <div class="w-10 h-10 rounded-full bg-navy-600 text-white flex items-center justify-center font-semibold shrink-0" x-text="d.resident[0]"></div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-semibold" x-text="d.title"></span>
+                  <span class="text-sm text-slate-500" x-text="'· ' + d.resident + ' · Room ' + d.room"></span>
+                  <span class="demo">DEMO</span>
+                  <template x-if="d.billed"><span class="text-xs bg-red-100 text-red-800 rounded-full px-2 py-0.5 font-medium" x-text="'billed · ' + d.billed"></span></template>
+                  <span class="ml-auto text-xs rounded-full px-2 py-0.5 font-medium"
+                        :class="d.response ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
+                        x-text="d.response ? 'replied' : 'needs a reply'"></span>
+                </div>
+                <div class="text-xs text-slate-500 mt-0.5" x-text="dayLabel(d.day) + ' · scheduled ' + d.time + (d.owner ? ' · assigned to ' + d.owner : '')"></div>
+                <div class="mt-2 text-sm bg-red-50 border border-red-100 rounded-xl px-3 py-2">
+                  <b x-text="d.guardian || 'Family'"></b> reported <b x-text="'“' + d.reason + '”'"></b>
+                  <span class="text-slate-500" x-text="'· ' + when(d.created_at)"></span>
+                </div>
+                <ol class="mt-2 space-y-1 text-xs">
+                  <template x-for="(st, i) in d.route" :key="i">
+                    <li class="flex gap-2" :class="st.done ? 'text-slate-700' : 'text-slate-400'">
+                      <span x-text="st.done ? '●' : '○'" :class="st.to === 'investigator' ? 'text-red-600' : 'text-teal-600'"></span>
+                      <span x-text="st.label"></span>
+                    </li>
+                  </template>
+                </ol>
+                <template x-if="d.response">
+                  <div class="mt-3 text-sm bg-green-50 border border-green-100 rounded-xl px-3 py-2">
+                    <div><b>Facility reply:</b> <span x-text="d.response"></span></div>
+                    <div x-show="d.response_note" class="text-slate-700" x-text="d.response_note"></div>
+                    <div class="text-xs text-slate-500" x-text="(d.responded_by ? d.responded_by + ' · ' : '') + when(d.responded_at)"></div>
+                  </div>
+                </template>
+                <template x-if="!d.response">
+                  <div class="mt-3 flex flex-col sm:flex-row gap-2">
+                    <select x-model="reply[d.id]" class="border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                      <option value="">Reply to the family…</option>
+                      <template x-for="o in responses" :key="o"><option :value="o" x-text="o"></option></template>
+                    </select>
+                    <input x-model="replyNote[d.id]" maxlength="280" placeholder="Short note (optional)" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                    <button @click="respond(d)" class="btn" :disabled="!reply[d.id] || replying === d.id" x-text="replying === d.id ? 'Sending…' : 'Send reply'"></button>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </article>
+        </template>
+      </section>
+
+      <div class="text-xs text-slate-400">Demo: photograph a prop or an object, never a person. Residents, staff and invoices here are made up; medicines, NDCs and NADAC prices are real.</div>
     </div>
   </template>
 </div>
 
 <script>
+const FACILITY = 'havasu-nursing-center-az';
 function staffApp() {
-  return {
-    demoStaff: [{ id: 'RN-1187', name: 'Priya S.', role: 'Nurse (RN)' }, { id: 'LPN-0412', name: 'Marcus L.', role: 'Nurse (LPN)' }],
-    idInput: '', err: '', me: null, resident: null, itemId: null, preview: null, note: '', busy: false, result: null,
+  const self = {
+    // ---- check-ins
+    demoStaff: [], idInput: '', err: '', me: null, resident: null, itemId: null, preview: null, note: '', busy: false, result: null,
+    // ---- tabs
+    tab: (new URLSearchParams(location.search).get('tab')) || 'checkins',
+    tabs: [],
+    // ---- facility records (residents, orders, invoices)
+    residents: [], medicines: [], invoices: [], demoFiles: [], periods: [],
+    q: '', medFilter: '', openAdd: null, openInv: {}, flashId: null, showAddRes: false,
+    newRes: { age: 80, room: '', admitted: new Date().toISOString().slice(0, 10) },
+    newOrder: { medicine_id: 'insulin_lispro', dose: 6, doses_per_day: 3 },
+    disputes: [], responses: [], reply: {}, replyNote: {}, replying: null,
+    up: { period: '', preview: null, parsed: null, busy: false, error: null, done: null },
+    showEntry: false, entry: null, photos: {}, anchoring: null, busyF: false, msg: '', msgErr: false,
+
     async init() {
+      this.tabs = [
+        { id: 'checkins', label: 'Check-ins', count: () => '' },
+        { id: 'residents', label: 'Residents & meds', count: () => this.residents.length ? '(' + this.residents.length + ')' : '' },
+        { id: 'invoices', label: 'Invoices', count: () => this.invoices.length ? '(' + this.invoices.length + ')' : '' },
+        { id: 'disputes', label: 'Disputed', count: () => { const n = this.disputes.filter(d => !d.response).length; return n ? '(' + n + ')' : ''; } },
+      ];
+      if (!['checkins', 'residents', 'invoices', 'disputes'].includes(this.tab)) this.tab = 'checkins';
+      // New family reports show up while the page is open (e.g. filed live on Guardian).
+      setInterval(() => { if (this.me && !document.hidden) this.loadDisputes(); }, 4000);
+      this.resetEntry();
+      try { this.demoStaff = (await fetch('/care/staff?facility_id=' + FACILITY).then(r => r.json())).staff.filter(d => d.role !== 'PT'); } catch (_) {}
       const saved = localStorageGet('vc-staff');
-      if (saved) { this.idInput = saved; await this.login(); }
+      if (saved) { this.idInput = saved; await this.login(); if (!this.me) { this.err = ''; this.idInput = ''; localStorageSet('vc-staff', ''); } }
     },
+    setTab(t) {
+      this.tab = t;
+      history.replaceState(null, '', location.pathname + '?tab=' + t);
+      if (t === 'residents') this.loadResidents();
+      if (t === 'invoices') this.loadInvoices();
+      if (t === 'disputes') this.loadDisputes();
+      if (t === 'checkins' && this.me) this.refreshMe();
+    },
+
+    // ---------------- sign-in + check-ins
     async login() {
       this.err = '';
       const r = await fetch('/care/staff/' + encodeURIComponent(this.idInput.trim()));
       if (!r.ok) { this.err = 'Staff ID not found.'; return; }
       this.me = await r.json(); localStorageSet('vc-staff', this.me.staff.id);
       publish({ staff_id: this.me.staff.id });
+      if (!this.medicines.length) this.medicines = await fetch('/facility/api/medicines').then(r => r.json());
+      await Promise.all([this.loadResidents(), this.loadInvoices(), this.loadDisputes()]);
+    },
+    // ---------------- family reports
+    async loadDisputes() {
+      try {
+        const j = await fetch('/care/disputes?facility_id=' + FACILITY).then(r => r.json());
+        const before = new Set(this.disputes.map(d => d.id));
+        if (this.disputes.length && j.disputes.some(d => !before.has(d.id))) this.flashId = j.disputes.find(d => !before.has(d.id)).id;
+        this.disputes = j.disputes.sort((a, b) => (!!a.response - !!b.response) || (b.created_at > a.created_at ? 1 : -1)); this.responses = j.responses;
+      } catch (_) {}
+    },
+    async respond(d) {
+      this.replying = d.id;
+      try {
+        const r = await fetch(`/care/disputes/${d.id}/respond`, { method: 'POST', headers: {'content-type': 'application/json'},
+          body: JSON.stringify({ response: this.reply[d.id], note: this.replyNote[d.id] || '', staff_id: this.me.staff.id }) });
+        if (!r.ok) throw new Error(await r.text());
+        await this.loadDisputes();
+      } catch (err) { alert('Reply failed: ' + err.message); }
+      this.replying = null;
+    },
+    dayLabel(day) {
+      const t = new Date(); const iso = d => d.toISOString().slice(0, 10);
+      const y = new Date(t); y.setDate(t.getDate() - 1);
+      const loc = new Date(t.getTime() - t.getTimezoneOffset() * 60000), yl = new Date(y.getTime() - y.getTimezoneOffset() * 60000);
+      if (day === iso(loc)) return 'Today'; if (day === iso(yl)) return 'Yesterday';
+      return new Date(day + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    },
+    when(isoTs) {
+      if (!isoTs) return '';
+      const d = new Date(isoTs), mins = Math.round((Date.now() - d) / 60000);
+      if (mins < 1) return 'just now'; if (mins < 60) return mins + ' min ago';
+      return d.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
     },
     logout() { this.me = null; this.resident = null; this.idInput = ''; localStorageSet('vc-staff', ''); publish({ staff_id: null }); },
     async refreshMe() { this.me = await fetch('/care/staff/' + this.me.staff.id).then(r => r.json()); },
@@ -169,6 +584,7 @@ function staffApp() {
       this.resident = await fetch(`/care/staff/${this.me.staff.id}/tasks/${r.id}`).then(r => r.json());
       publish({ staff_id: this.me.staff.id, resident_id: r.id });
     },
+    closeResident() { this.resident = null; this.itemId = null; this.preview = null; this.refreshMe(); publish({ resident_id: null }); },
     async onPhoto(e) {
       const f = e.target.files[0]; if (!f) return;
       this.result = null; this.preview = await downscale(f, 1280); e.target.value = '';
@@ -180,16 +596,168 @@ function staffApp() {
           body: JSON.stringify({ staff_id: this.me.staff.id, resident_id: this.resident.resident.id,
                                  plan_item_id: this.itemId, photo: this.preview, note: this.note }) });
         if (!r.ok) throw new Error(await r.text());
-        this.result = await r.json(); this.preview = null; this.itemId = null; this.note = '';
-        await this.openResident(this.resident.resident); this.result = this.result;
+        const res = await r.json(); this.preview = null; this.itemId = null; this.note = '';
+        await this.openResident(this.resident.resident); this.result = res;
+        this.refreshMe();
       } catch (err) { alert('Check-in failed: ' + err.message); }
       this.busy = false;
     },
+
+    // ---------------- shared helpers
+    async api(method, url, body) {
+      const r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {},
+                                   body: body ? JSON.stringify(body) : undefined });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.detail || ('request failed: ' + r.status));
+      return j;
+    },
+    say(text, err = false) { this.msg = text; this.msgErr = err; if (!err) setTimeout(() => { if (this.msg === text) this.msg = ''; }, 6000); },
+    flash(id) { this.flashId = id; setTimeout(() => { if (this.flashId === id) this.flashId = null; }, 1700); },
+    usd(v) { return v == null ? '—' : '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
+    monthName(p) { if (!p) return ''; const [y, m] = p.split('-'); return new Date(+y, +m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }); },
+    short(h) { return h ? (h.slice(0, 10) + '…' + h.slice(-6)) : ''; },
+    med(id) { return this.medicines.find(m => m.id === id) || {}; },
+    medName(id) { return this.med(id).name || id; },
+
+    // ---------------- residents & medication orders
+    async loadResidents() {
+      const j = await fetch('/facility/api/' + FACILITY + '/residents').then(r => r.json());
+      // Story residents (named) first, then by H-number.
+      this.residents = (j.residents || []).sort((a, b) => (b.name ? 1 : 0) - (a.name ? 1 : 0));
+    },
+    shownResidents() {
+      const q = this.q.trim().toUpperCase();
+      return this.residents.filter(r => (!q || (r.display_id || '').toUpperCase().includes(q) || (r.name || '').toUpperCase().includes(q))
+        && (!this.medFilter || r.orders.some(o => o.medicine_id === this.medFilter)));
+    },
+    medsInUse() {
+      return this.medicines.map(m => ({ id: m.id, name: m.name,
+        count: this.residents.filter(r => r.orders.some(o => o.medicine_id === m.id)).length })).filter(m => m.count);
+    },
+    async addResident() {
+      this.busyF = true;
+      try {
+        const j = await this.api('POST', '/facility/api/' + FACILITY + '/residents', this.newRes);
+        await this.loadResidents();
+        this.q = ''; this.medFilter = ''; this.openAdd = j.id; this.flash(j.id); this.newRes.room = ''; this.showAddRes = false;
+        this.say('Added ' + j.display_id + '. Now add their medications.');
+        this.$nextTick(() => document.querySelector('.flash')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+      } catch (e) { this.say(e.message, true); }
+      this.busyF = false;
+    },
+    async removeResident(r) {
+      if (!confirm('Remove ' + r.display_id + ' and their medication orders?')) return;
+      try { await this.api('DELETE', '/facility/api/residents/' + encodeURIComponent(r.id)); await this.loadResidents(); this.say('Removed ' + r.display_id + '.'); }
+      catch (e) { this.say(e.message, true); }
+    },
+    async addOrder(r) {
+      this.busyF = true;
+      try {
+        await this.api('POST', '/facility/api/orders', { resident_id: r.id, ...this.newOrder });
+        await this.loadResidents(); this.flash(r.id); this.openAdd = null;
+        this.say(this.medName(this.newOrder.medicine_id) + ' added for ' + (r.name || r.display_id) + '. The Investigator and the family timeline now include it.');
+      } catch (e) { this.say(e.message, true); }
+      this.busyF = false;
+    },
+    async removeOrder(o) {
+      try { await this.api('DELETE', '/facility/api/orders/' + encodeURIComponent(o.id)); await this.loadResidents(); }
+      catch (e) { this.say(e.message, true); }
+    },
+
+    // ---------------- invoices
+    async loadInvoices() {
+      const [inv, demo] = await Promise.all([fetch('/facility/api/' + FACILITY + '/invoices').then(r => r.json()),
+                                             fetch('/facility/api/' + FACILITY + '/demo-invoices').then(r => r.json())]);
+      this.invoices = inv.invoices || []; this.periods = inv.periods || []; this.demoFiles = demo || [];
+      // Upload card: default to the first month not yet on file (the one the demo uploads).
+      if (!this.up.period || !this.demoFiles.some(d => d.period === this.up.period))
+        this.up.period = (this.demoFiles.find(d => !d.loaded) || this.demoFiles[this.demoFiles.length - 1] || {}).period || '';
+      if (!this.entry.period) this.entry.period = this.periods[this.periods.length - 1];
+    },
+    async loadDemo(d) {
+      this.busyF = true;
+      try {
+        const iv = await this.api('POST', '/facility/api/' + FACILITY + '/invoices/load-demo', { period: d.period });
+        await this.loadInvoices(); this.openInv[iv.id] = true; this.flash(iv.id);
+        this.say(d.invoice_no + ' loaded for ' + this.monthName(d.period) + '. The Investigator now shows this month.');
+      } catch (e) { this.say(e.message, true); }
+      this.busyF = false;
+    },
+    resetEntry() {
+      this.entry = { period: this.periods?.[this.periods.length - 1], invoice_no: '', date: '', supplier_label: '',
+                     lines: [{ medicine_id: 'insulin_lispro', qty_packs: 1, unit_price: 0 }] };
+    },
+    addLine() { this.entry.lines.push({ medicine_id: 'metformin', qty_packs: 1, unit_price: 0 }); },
+    entryTotal() { return this.entry.lines.reduce((s, l) => s + (l.qty_packs || 0) * (l.unit_price || 0), 0); },
+    async saveInvoice() {
+      this.busyF = true;
+      try {
+        const iv = await this.api('POST', '/facility/api/' + FACILITY + '/invoices', this.entry);
+        await this.loadInvoices(); this.openInv[iv.id] = true; this.flash(iv.id);
+        this.say('Saved ' + iv.invoice_no + ' (' + this.usd(iv.total) + '). It is added to ' + this.monthName(iv.period) + ' in the Investigator.');
+        this.resetEntry(); this.showEntry = false;
+      } catch (e) { this.say(e.message, true); }
+      this.busyF = false;
+    },
+    async removeInvoice(iv) {
+      if (!confirm('Remove invoice ' + iv.invoice_no + '?')) return;
+      try { await this.api('DELETE', '/facility/api/invoices/' + encodeURIComponent(iv.id)); await this.loadInvoices(); this.say('Removed ' + iv.invoice_no + '.'); }
+      catch (e) { this.say(e.message, true); }
+    },
+    // ---------------- invoice photo upload (same flow as /facility)
+    upReset(keepPeriod) {
+      this.up = { period: keepPeriod ? this.up.period : '', preview: null, parsed: null, busy: false, error: null, done: keepPeriod ? null : this.up.done };
+      if (this.$refs.upFile) this.$refs.upFile.value = '';
+    },
+    async upPick(ev) {
+      const f = ev.target.files[0];
+      this.up.parsed = null; this.up.error = null; this.up.done = null;
+      if (!f) { this.up.preview = null; return; }
+      try { this.up.preview = await downscale(f, 1600); } catch (_) { this.up.error = 'Could not read that image.'; }
+    },
+    async upPrimary() {
+      if (this.up.busy || !this.up.preview) return;
+      this.up.busy = true; this.up.error = null;
+      try {
+        if (!this.up.parsed) {
+          const j = await this.api('GET', '/facility/api/' + FACILITY + '/demo-invoices/' + this.up.period);
+          this.up.parsed = { invoice_no: j.invoice_no, supplier_label: j.supplier_label, date: j.date,
+                             lines: j.lines.map(l => ({ medicine_id: l.medicine_id, qty_packs: l.qty_packs, unit_price: l.unit_price })) };
+        } else {
+          const p = this.up.parsed;
+          const j = await this.api('POST', '/facility/api/' + FACILITY + '/invoices/upload', {
+            period: this.up.period, invoice_no: p.invoice_no, supplier_label: p.supplier_label, date: p.date,
+            signer: this.me?.staff.id,
+            lines: p.lines.map(l => ({ medicine_id: l.medicine_id, qty_packs: Number(l.qty_packs), unit_price: Number(l.unit_price) })),
+            photo_b64: this.up.preview, filename: 'invoice-' + this.up.period + '.jpg', mime: 'image/jpeg' });
+          const done = (j.invoice_no || p.invoice_no) + ' recorded' + (j.commit?.mocked ? ' (mock chain)' : ' on Base Sepolia') + '. The Investigator now includes it.';
+          this.upReset(true); this.up.done = done;
+          await this.loadInvoices();
+          const iv = this.invoices.find(x => x.invoice_no === p.invoice_no);
+          if (iv) this.flash(iv.id);
+        }
+      } catch (e) { this.up.error = e.message || String(e); }
+      this.up.busy = false;
+    },
+    async pickPhoto(iv, ev) {
+      const f = ev.target.files[0];
+      if (!f) { delete this.photos[iv.id]; return; }
+      this.photos[iv.id] = { photo_b64: await downscale(f, 1600), filename: 'invoice.jpg', mime: 'image/jpeg' };
+    },
+    async anchor(iv) {
+      this.anchoring = iv.id;
+      try {
+        const j = await this.api('POST', '/facility/api/invoices/' + encodeURIComponent(iv.id) + '/anchor',
+                                 { ...(this.photos[iv.id] || {}), signer: this.me?.staff.id });
+        await this.loadInvoices(); this.flash(iv.id);
+        this.say(iv.invoice_no + ' signed and recorded' + (j.commit?.mocked ? ' (mock chain)' : ' on Base Sepolia') + '.');
+      } catch (e) { this.say(e.message, true); }
+      this.anchoring = null;
+    },
   };
+  return self;
 }
-// Tell the guardian page (any device) which staff member / resident is open.
 function to12(t) {
-  // '07:30' or ISO timestamp -> '7:30 AM'
   if (!t) return '';
   let h, m;
   const hm = /^(\d{1,2}):(\d{2})$/.exec(t);
@@ -197,11 +765,13 @@ function to12(t) {
   else { const d = new Date(t); if (isNaN(d)) return t; h = d.getHours(); m = String(d.getMinutes()).padStart(2, '0'); }
   return ((h % 12) || 12) + ':' + m + ' ' + (h < 12 ? 'AM' : 'PM');
 }
+// Tell the guardian page (any device) which staff member / resident is open.
 function publish(body) {
   fetch('/care/session', { method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body) }).catch(() => {});
 }
 function localStorageGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
 function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+// Re-encode through a canvas: drops EXIF (location, camera data) and keeps uploads small.
 function downscale(file, max) {
   return new Promise((res, rej) => {
     const img = new Image();
